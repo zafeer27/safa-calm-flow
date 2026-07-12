@@ -1,24 +1,501 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Toaster, toast } from "sonner";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: Dashboard,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type Urgency = "trapped" | "safe";
+interface Citizen {
+  id: string;
+  location: string;
+  latency: "Streaming Live" | "Archived";
+  urgency: Urgency;
+  headcount: string;
+  summary: string;
+  x: number; // 0-100 map percent
+  y: number;
+}
+
+const INITIAL: Citizen[] = [
+  {
+    id: "SF-2041",
+    location: "Sector G-11, Block 4",
+    latency: "Streaming Live",
+    urgency: "trapped",
+    headcount: "Family of 4",
+    summary:
+      "Rising groundwater on ground level. Power grid offline. No medical injuries reported. Needs immediate boat evacuation route to elevated ground.",
+    x: 32,
+    y: 41,
+  },
+  {
+    id: "SF-2042",
+    location: "Johar Colony, Lane 3",
+    latency: "Streaming Live",
+    urgency: "trapped",
+    headcount: "Elderly Couple",
+    summary:
+      "Sheltering on second floor. Water approaching balcony. Insulin supply low, mobility limited. Requesting priority medical extraction.",
+    x: 68,
+    y: 58,
+  },
+  {
+    id: "SF-2038",
+    location: "Clifton Block 5",
+    latency: "Archived",
+    urgency: "safe",
+    headcount: "Family of 6",
+    summary:
+      "Routed to Karsaz Relief Camp via northern service road. Confirmed safe arrival, all members accounted for.",
+    x: 54,
+    y: 72,
+  },
+  {
+    id: "SF-2035",
+    location: "Gulshan-e-Iqbal, Block 13",
+    latency: "Archived",
+    urgency: "safe",
+    headcount: "Family of 3",
+    summary:
+      "Evacuated to municipal high school shelter. Received dry supplies and drinking water. No further action required.",
+    x: 22,
+    y: 66,
+  },
+  {
+    id: "SF-2031",
+    location: "DHA Phase 6, Street 21",
+    latency: "Archived",
+    urgency: "safe",
+    headcount: "Single Resident",
+    summary:
+      "Guided along inland pedestrian corridor to community center. Reunited with family. Case closed.",
+    x: 78,
+    y: 30,
+  },
+];
+
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function Dashboard() {
+  const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const now = useClock();
+
+  const dispatch = (id: string) => {
+    setCitizens((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? { ...c, urgency: "safe", latency: "Archived" }
+          : c,
+      ),
+    );
+    toast.success("Evacuation routing telemetry successfully transmitted via Safa Voice API.", {
+      duration: 4200,
+    });
+  };
+
+  const orderedCitizens = useMemo(() => {
+    if (!focusedId) return citizens;
+    const focused = citizens.find((c) => c.id === focusedId);
+    const rest = citizens.filter((c) => c.id !== focusedId);
+    return focused ? [focused, ...rest] : citizens;
+  }, [citizens, focusedId]);
+
+  const activeCount = citizens.filter((c) => c.urgency === "trapped").length;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="min-h-screen bg-background text-charcoal">
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: "oklch(1 0 0)",
+            color: "oklch(0.28 0.015 60)",
+            border: "1px solid oklch(0.9 0.012 80)",
+            borderRadius: "1.25rem",
+            padding: "1rem 1.15rem",
+            fontFamily: "Inter, sans-serif",
+            fontSize: "0.9rem",
+            boxShadow: "0 10px 40px -12px rgba(80,60,40,0.15)",
+          },
+        }}
       />
+
+      {/* Top Nav */}
+      <header className="border-b border-border/60 bg-background/80 backdrop-blur-sm sticky top-0 z-30">
+        <div className="mx-auto max-w-[1600px] px-8 py-5 flex items-center justify-between gap-8">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-2xl bg-sage flex items-center justify-center">
+              <div className="h-2 w-2 rounded-full bg-sage-deep" />
+            </div>
+            <div>
+              <h1 className="font-serif text-3xl leading-none tracking-tight text-charcoal">
+                Safa
+              </h1>
+              <p className="text-[0.68rem] uppercase tracking-[0.22em] text-muted-foreground mt-1">
+                by Luxe Voice AI
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <StatusBadge />
+            <MetricPill label="Simultaneous Calls" value={String(activeCount + 2)} />
+            <Clock now={now} />
+          </div>
+        </div>
+      </header>
+
+      {/* Main */}
+      <main className="mx-auto max-w-[1600px] px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          {/* Map */}
+          <section className="lg:col-span-3">
+            <div className="mb-4 flex items-baseline justify-between">
+              <div>
+                <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Karachi Metropolitan · Live coordinate mesh
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <LegendDot color="peach" label="Active alert" />
+                <LegendDot color="sage" label="Routed safe" />
+              </div>
+            </div>
+            <MapPanel
+              citizens={citizens}
+              focusedId={focusedId}
+              onSelect={(id) => setFocusedId(id)}
+            />
+          </section>
+
+          {/* Care Board */}
+          <section className="lg:col-span-2">
+            <div className="mb-4 flex items-baseline justify-between">
+              <div>
+                <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {activeCount} awaiting dispatch · {citizens.length - activeCount} routed
+                </p>
+              </div>
+              {focusedId && (
+                <button
+                  onClick={() => setFocusedId(null)}
+                  className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
+                >
+                  Clear focus
+                </button>
+              )}
+            </div>
+            <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
+              {orderedCitizens.map((c) => (
+                <CareCard
+                  key={c.id}
+                  citizen={c}
+                  focused={c.id === focusedId}
+                  onDispatch={() => dispatch(c.id)}
+                  onHover={() => setFocusedId(c.id)}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      </main>
     </div>
+  );
+}
+
+function StatusBadge() {
+  return (
+    <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-sage/60 border border-sage-deep/15">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full rounded-full bg-sage-deep opacity-60 soft-pulse" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-sage-deep" />
+      </span>
+      <span className="text-xs font-medium text-sage-foreground tracking-wide">
+        Luxe Voice AI Core: Connected
+      </span>
+    </div>
+  );
+}
+
+function MetricPill({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="px-4 py-2 rounded-full bg-card border border-border flex items-center gap-3">
+      <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </span>
+      <span className="font-serif text-lg text-charcoal leading-none">{value}</span>
+    </div>
+  );
+}
+
+function Clock({ now }: { now: Date }) {
+  const time = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  return (
+    <div className="px-4 py-2 rounded-full bg-charcoal text-background">
+      <span className="font-serif text-lg tabular-nums tracking-wide">{time}</span>
+    </div>
+  );
+}
+
+function LegendDot({ color, label }: { color: "peach" | "sage"; label: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className={`h-2.5 w-2.5 rounded-full ${
+          color === "peach" ? "bg-peach-deep" : "bg-sage-deep"
+        }`}
+      />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function MapPanel({
+  citizens,
+  focusedId,
+  onSelect,
+}: {
+  citizens: Citizen[];
+  focusedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="relative rounded-3xl border border-border bg-card overflow-hidden shadow-[0_20px_60px_-30px_rgba(80,60,40,0.15)]">
+      <svg
+        viewBox="0 0 100 70"
+        className="w-full h-[560px] block"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        {/* Base wash */}
+        <defs>
+          <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="oklch(0.97 0.012 85)" />
+            <stop offset="100%" stopColor="oklch(0.94 0.015 80)" />
+          </linearGradient>
+          <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="oklch(0.92 0.02 220)" />
+            <stop offset="100%" stopColor="oklch(0.88 0.03 220)" />
+          </linearGradient>
+          <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
+            <path
+              d="M 4 0 L 0 0 0 4"
+              fill="none"
+              stroke="oklch(0.88 0.012 80)"
+              strokeWidth="0.08"
+            />
+          </pattern>
+        </defs>
+
+        <rect width="100" height="70" fill="url(#landGrad)" />
+        <rect width="100" height="70" fill="url(#grid)" />
+
+        {/* Water bodies */}
+        <path
+          d="M 0 55 Q 15 50 30 54 T 60 58 T 100 62 L 100 70 L 0 70 Z"
+          fill="url(#waterGrad)"
+          opacity="0.85"
+        />
+        <path
+          d="M 82 0 Q 88 8 85 18 Q 90 25 88 34 L 100 34 L 100 0 Z"
+          fill="url(#waterGrad)"
+          opacity="0.7"
+        />
+
+        {/* Urban sectors — soft parcels */}
+        {[
+          { x: 8, y: 10, w: 24, h: 18 },
+          { x: 36, y: 8, w: 20, h: 14 },
+          { x: 60, y: 12, w: 18, h: 20 },
+          { x: 10, y: 32, w: 30, h: 18 },
+          { x: 44, y: 30, w: 26, h: 20 },
+          { x: 74, y: 40, w: 14, h: 12 },
+        ].map((s, i) => (
+          <rect
+            key={i}
+            x={s.x}
+            y={s.y}
+            width={s.w}
+            height={s.h}
+            rx="1.2"
+            fill="oklch(0.99 0.008 85)"
+            stroke="oklch(0.86 0.014 80)"
+            strokeWidth="0.12"
+          />
+        ))}
+
+        {/* Roads */}
+        <g stroke="oklch(0.84 0.012 80)" strokeWidth="0.35" fill="none" strokeLinecap="round">
+          <path d="M 0 28 L 100 32" />
+          <path d="M 40 0 L 44 55" />
+          <path d="M 8 8 L 92 8" opacity="0.5" />
+          <path d="M 72 0 L 76 52" opacity="0.6" />
+        </g>
+      </svg>
+
+      {/* Pins overlaid */}
+      <div className="absolute inset-0">
+        {citizens.map((c) => (
+          <MapPin
+            key={c.id}
+            citizen={c}
+            focused={c.id === focusedId}
+            onClick={() => onSelect(c.id)}
+          />
+        ))}
+      </div>
+
+      {/* Corner watermark */}
+      <div className="absolute bottom-4 left-5 text-[0.62rem] uppercase tracking-[0.2em] text-muted-foreground/70">
+        Safa Mesh · Karachi Grid v4.2
+      </div>
+    </div>
+  );
+}
+
+function MapPin({
+  citizen,
+  focused,
+  onClick,
+}: {
+  citizen: Citizen;
+  focused: boolean;
+  onClick: () => void;
+}) {
+  const isActive = citizen.urgency === "trapped";
+  return (
+    <button
+      onClick={onClick}
+      className="absolute -translate-x-1/2 -translate-y-1/2 group focus:outline-none"
+      style={{ left: `${citizen.x}%`, top: `${citizen.y}%` }}
+      aria-label={`Focus ${citizen.location}`}
+    >
+      <div className="relative flex items-center justify-center">
+        {isActive && (
+          <>
+            <span className="absolute h-10 w-10 rounded-full bg-peach-deep/40 radar-ring" />
+            <span
+              className="absolute h-10 w-10 rounded-full bg-peach-deep/30 radar-ring"
+              style={{ animationDelay: "1.2s" }}
+            />
+          </>
+        )}
+        <span
+          className={`relative h-5 w-5 rounded-full border-2 border-background shadow-md transition-transform group-hover:scale-125 ${
+            isActive ? "bg-peach-deep" : "bg-sage-deep"
+          } ${focused ? "scale-125 ring-4 ring-charcoal/10" : ""}`}
+        />
+      </div>
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap px-2.5 py-1 rounded-full bg-card border border-border text-[0.65rem] text-charcoal shadow-sm transition-opacity ${
+          focused ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}
+      >
+        {citizen.location}
+      </div>
+    </button>
+  );
+}
+
+function CareCard({
+  citizen,
+  focused,
+  onDispatch,
+  onHover,
+}: {
+  citizen: Citizen;
+  focused: boolean;
+  onDispatch: () => void;
+  onHover: () => void;
+}) {
+  const isActive = citizen.urgency === "trapped";
+  return (
+    <article
+      onMouseEnter={onHover}
+      className={`fade-up rounded-3xl border p-6 transition-all duration-300 ${
+        isActive
+          ? "bg-peach border-peach-deep/20"
+          : "bg-sage border-sage-deep/15"
+      } ${focused ? "ring-2 ring-charcoal/15 shadow-lg" : "shadow-[0_4px_20px_-12px_rgba(80,60,40,0.15)]"}`}
+    >
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            {isActive && (
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-peach-deep opacity-60 soft-pulse" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-peach-deep" />
+              </span>
+            )}
+            <span
+              className={`text-[0.65rem] uppercase tracking-[0.2em] font-medium ${
+                isActive ? "text-peach-foreground" : "text-sage-foreground"
+              }`}
+            >
+              {isActive ? "Trapped · Urgent Need" : "Routed · Safe"}
+            </span>
+          </div>
+          <h3 className="font-serif text-xl text-charcoal mt-1.5 leading-tight">
+            {citizen.location}
+          </h3>
+        </div>
+        <div className="text-right">
+          <div className="text-[0.65rem] uppercase tracking-[0.18em] text-charcoal/50">
+            {citizen.id}
+          </div>
+          <div
+            className={`text-xs mt-1 ${
+              citizen.latency === "Streaming Live"
+                ? "text-peach-foreground"
+                : "text-charcoal/60"
+            }`}
+          >
+            {citizen.latency}
+          </div>
+        </div>
+      </header>
+
+      <div className="mt-4 flex items-center gap-2">
+        <span className="px-2.5 py-1 rounded-full bg-background/60 text-[0.7rem] text-charcoal/80 border border-border/60">
+          {citizen.headcount}
+        </span>
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-background/70 border border-border/50 p-4">
+        <p className="text-[0.68rem] uppercase tracking-[0.18em] text-charcoal/50 mb-2">
+          AI Extracted Summary
+        </p>
+        <p className="text-sm leading-relaxed text-charcoal/85">{citizen.summary}</p>
+      </div>
+
+      {isActive ? (
+        <button
+          onClick={onDispatch}
+          className="mt-5 w-full rounded-2xl bg-charcoal text-background py-3.5 text-sm font-medium tracking-wide hover:bg-charcoal/90 transition-all active:scale-[0.99] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.4)]"
+        >
+          Dispatch Safe Route SMS
+        </button>
+      ) : (
+        <div className="mt-5 w-full rounded-2xl bg-sage-deep/10 text-sage-foreground py-3.5 text-sm text-center font-medium tracking-wide">
+          Route Confirmed · Case Archived
+        </div>
+      )}
+    </article>
   );
 }
