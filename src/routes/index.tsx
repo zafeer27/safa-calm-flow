@@ -20,6 +20,7 @@ export const Route = createFileRoute("/")({
 });
 
 type Urgency = "trapped" | "safe";
+type View = "spatial" | "analytics";
 interface TranscriptLine {
   t: string;
   speaker: "AI" | "Caller";
