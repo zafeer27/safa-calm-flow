@@ -133,7 +133,17 @@ function useClock() {
 function Dashboard() {
   const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [drawerId, setDrawerId] = useState<string | null>(null);
   const now = useClock();
+
+  useEffect(() => {
+    if (!drawerId) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerId(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerId]);
+
+  const drawerCitizen = citizens.find((c) => c.id === drawerId) ?? null;
 
   const dispatch = (id: string) => {
     setCitizens((prev) =>
