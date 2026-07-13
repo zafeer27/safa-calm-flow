@@ -260,12 +260,15 @@ function Dashboard() {
                   focused={c.id === focusedId}
                   onDispatch={() => dispatch(c.id)}
                   onHover={() => setFocusedId(c.id)}
+                  onOpen={() => setDrawerId(c.id)}
                 />
               ))}
             </div>
           </section>
         </div>
       </main>
+
+      <VoiceSessionDrawer citizen={drawerCitizen} onClose={() => setDrawerId(null)} />
     </div>
   );
 }
