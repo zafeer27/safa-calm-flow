@@ -35,10 +35,19 @@ const INITIAL: Citizen[] = [
       "Rising groundwater on ground level. Power grid offline. No medical injuries reported. Needs immediate boat evacuation route to elevated ground.",
     x: 32,
     y: 41,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you and your family safe right now?" },
+      { t: "00:04", speaker: "Caller", text: "The water is inside the house, we moved everyone upstairs." },
+      { t: "00:09", speaker: "AI", text: "Understood. Can you confirm your exact block and street number?" },
+      { t: "00:13", speaker: "Caller", text: "Sector G-11, Block 4, near the community mosque." },
+      { t: "00:18", speaker: "AI", text: "Noted. How many people are with you, and is anyone injured?" },
+      { t: "00:22", speaker: "Caller", text: "Four of us. My youngest is scared but no injuries." },
+      { t: "00:27", speaker: "AI", text: "Stay on the upper floor. A boat evacuation route is being prepared now." },
+    ],
   },
   {
     id: "SF-2042",
-    location: "Johar Colony, Lane 3",
+    location: "Gulistan-e-Johar, Lane 3",
     latency: "Streaming Live",
     urgency: "trapped",
     headcount: "Elderly Couple",
@@ -46,6 +55,15 @@ const INITIAL: Citizen[] = [
       "Sheltering on second floor. Water approaching balcony. Insulin supply low, mobility limited. Requesting priority medical extraction.",
     x: 68,
     y: 58,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant, what is your immediate location?" },
+      { t: "00:05", speaker: "Caller", text: "Water is rising, we are on the second floor of our house in Gulistan-e-Johar." },
+      { t: "00:11", speaker: "AI", text: "Thank you. Is anyone with you, and does anyone need medication?" },
+      { t: "00:16", speaker: "Caller", text: "Just my husband and me. He is diabetic, we have insulin for one more day." },
+      { t: "00:22", speaker: "AI", text: "Please move to the highest safe room. I am flagging this as a priority medical extraction." },
+      { t: "00:28", speaker: "Caller", text: "Please hurry, the water reached the balcony." },
+      { t: "00:32", speaker: "AI", text: "A relief team has been notified. Keep this line open, help is on the way." },
+    ],
   },
   {
     id: "SF-2038",
@@ -57,6 +75,13 @@ const INITIAL: Citizen[] = [
       "Routed to Karsaz Relief Camp via northern service road. Confirmed safe arrival, all members accounted for.",
     x: 54,
     y: 72,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Please describe your situation." },
+      { t: "00:05", speaker: "Caller", text: "We are six people, our street is flooded but the car still runs." },
+      { t: "00:10", speaker: "AI", text: "Take the northern service road toward Karsaz. It is clear and staffed." },
+      { t: "00:16", speaker: "Caller", text: "Understood. We are leaving now." },
+      { t: "00:24", speaker: "AI", text: "Route confirmed. Relief camp notified of your arrival." },
+    ],
   },
   {
     id: "SF-2035",
@@ -68,6 +93,13 @@ const INITIAL: Citizen[] = [
       "Evacuated to municipal high school shelter. Received dry supplies and drinking water. No further action required.",
     x: 22,
     y: 66,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you in a safe location?" },
+      { t: "00:04", speaker: "Caller", text: "Not yet, we need somewhere dry for our daughter." },
+      { t: "00:09", speaker: "AI", text: "The municipal high school shelter is two blocks north and open now." },
+      { t: "00:15", speaker: "Caller", text: "Walking there now, thank you." },
+      { t: "00:22", speaker: "AI", text: "Arrival confirmed. Case archived." },
+    ],
   },
   {
     id: "SF-2031",
@@ -79,6 +111,13 @@ const INITIAL: Citizen[] = [
       "Guided along inland pedestrian corridor to community center. Reunited with family. Case closed.",
     x: 78,
     y: 30,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you alone, and are you mobile?" },
+      { t: "00:05", speaker: "Caller", text: "Yes, alone. I can walk but the main road is submerged." },
+      { t: "00:11", speaker: "AI", text: "Use the inland pedestrian corridor behind Street 21 toward the community center." },
+      { t: "00:17", speaker: "Caller", text: "Okay, moving now." },
+      { t: "00:25", speaker: "AI", text: "Reunion confirmed at community center. Case closed." },
+    ],
   },
 ];
 
