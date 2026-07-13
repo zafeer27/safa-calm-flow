@@ -619,6 +619,135 @@ function CareCard({
   );
 }
 
+const CALLS_BY_HOUR = [
+  { hour: "08:00", calls: 12 },
+  { hour: "09:00", calls: 28 },
+  { hour: "10:00", calls: 45 },
+  { hour: "11:00", calls: 62 },
+  { hour: "12:00", calls: 38 },
+  { hour: "13:00", calls: 54 },
+  { hour: "14:00", calls: 41 },
+];
+
+function AnalyticsPanel({ citizens }: { citizens: Citizen[] }) {
+  const trapped = citizens.filter((c) => c.urgency === "trapped").length;
+  const safe = citizens.filter((c) => c.urgency === "safe").length;
+
+  const statusData = [
+    { name: "Trapped / Urgent", value: trapped, fill: "var(--peach-deep)" },
+    { name: "Routed / Safe", value: safe, fill: "var(--sage-deep)" },
+  ];
+
+  const stats = [
+    { label: "Average AI Triaging Time", value: "14s", sub: "3.2s faster than yesterday" },
+    { label: "Active Streaming Calls", value: String(trapped + 2), sub: "from live voice mesh" },
+    { label: "Resolved Cases", value: String(safe), sub: "routed to safety" },
+    { label: "Total Tracked", value: String(citizens.length), sub: "citizens on dashboard" },
+  ];
+
+  return (
+    <div className="fade-up space-y-6">
+      <div className="mb-4">
+        <h2 className="font-serif text-2xl text-charcoal">System Analytics</h2>
+        <p className="text-sm text-muted-foreground mt-1">Operational overview · Last 24 hours</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]">
+          <h3 className="font-serif text-lg text-charcoal mb-1">Inbound Calls by Hour</h3>
+          <p className="text-xs text-muted-foreground mb-4">Peak volume at 11:00</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={CALLS_BY_HOUR}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis
+                  dataKey="hour"
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--muted)" }}
+                  contentStyle={{
+                    borderRadius: "1rem",
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    color: "var(--charcoal)",
+                  }}
+                />
+                <Bar dataKey="calls" radius={[8, 8, 0, 0]} fill="var(--charcoal)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]">
+          <h3 className="font-serif text-lg text-charcoal mb-1">Status Distribution</h3>
+          <p className="text-xs text-muted-foreground mb-4">Trapped vs. Routed Safe</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={62}
+                  outerRadius={92}
+                  paddingAngle={3}
+                  stroke="var(--background)"
+                  strokeWidth={3}
+                >
+                  {statusData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: "1rem",
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    color: "var(--charcoal)",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex justify-center gap-6 mt-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-peach-deep" />
+              <span className="text-xs text-muted-foreground">Trapped {trapped}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-sage-deep" />
+              <span className="text-xs text-muted-foreground">Safe {safe}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="rounded-3xl border border-border bg-card p-5 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]"
+          >
+            <div className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground mb-2">
+              {s.label}
+            </div>
+            <div className="font-serif text-3xl text-charcoal">{s.value}</div>
+            <div className="text-xs text-muted-foreground mt-1">{s.sub}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function VoiceSessionDrawer({
   citizen,
   onClose,
