@@ -7,6 +7,11 @@ export const Route = createFileRoute("/")({
 });
 
 type Urgency = "trapped" | "safe";
+interface TranscriptLine {
+  t: string;
+  speaker: "AI" | "Caller";
+  text: string;
+}
 interface Citizen {
   id: string;
   location: string;
@@ -16,6 +21,7 @@ interface Citizen {
   summary: string;
   x: number; // 0-100 map percent
   y: number;
+  transcript: TranscriptLine[];
 }
 
 const INITIAL: Citizen[] = [
