@@ -232,25 +232,31 @@ function Dashboard() {
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          {/* Map */}
+          {/* Map or Analytics */}
           <section className="lg:col-span-3">
-            <div className="mb-4 flex items-baseline justify-between">
-              <div>
-                <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Karachi Metropolitan · Live coordinate mesh
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <LegendDot color="peach" label="Active alert" />
-                <LegendDot color="sage" label="Routed safe" />
-              </div>
-            </div>
-            <MapPanel
-              citizens={citizens}
-              focusedId={focusedId}
-              onSelect={(id) => setFocusedId(id)}
-            />
+            {view === "spatial" ? (
+              <>
+                <div className="mb-4 flex items-baseline justify-between">
+                  <div>
+                    <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Karachi Metropolitan · Live coordinate mesh
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <LegendDot color="peach" label="Active alert" />
+                    <LegendDot color="sage" label="Routed safe" />
+                  </div>
+                </div>
+                <MapPanel
+                  citizens={citizens}
+                  focusedId={focusedId}
+                  onSelect={(id) => setFocusedId(id)}
+                />
+              </>
+            ) : (
+              <AnalyticsPanel citizens={citizens} />
+            )}
           </section>
 
           {/* Care Board */}
