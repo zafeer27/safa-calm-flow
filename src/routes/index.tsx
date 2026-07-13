@@ -550,7 +550,10 @@ function CareCard({
 
       {isActive ? (
         <button
-          onClick={onDispatch}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDispatch();
+          }}
           className="mt-5 w-full rounded-2xl bg-charcoal text-background py-3.5 text-sm font-medium tracking-wide hover:bg-charcoal/90 transition-all active:scale-[0.99] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.4)]"
         >
           Dispatch Safe Route SMS
