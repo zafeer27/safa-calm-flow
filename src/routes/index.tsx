@@ -476,17 +476,23 @@ function CareCard({
   focused,
   onDispatch,
   onHover,
+  onOpen,
 }: {
   citizen: Citizen;
   focused: boolean;
   onDispatch: () => void;
   onHover: () => void;
+  onOpen: () => void;
 }) {
   const isActive = citizen.urgency === "trapped";
   return (
     <article
       onMouseEnter={onHover}
-      className={`fade-up rounded-3xl border p-6 transition-all duration-300 ${
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
+      className={`fade-up cursor-pointer rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-0.5 ${
         isActive
           ? "bg-peach border-peach-deep/20"
           : "bg-sage border-sage-deep/15"
