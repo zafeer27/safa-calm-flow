@@ -7,6 +7,11 @@ export const Route = createFileRoute("/")({
 });
 
 type Urgency = "trapped" | "safe";
+interface TranscriptLine {
+  t: string;
+  speaker: "AI" | "Caller";
+  text: string;
+}
 interface Citizen {
   id: string;
   location: string;
@@ -16,6 +21,7 @@ interface Citizen {
   summary: string;
   x: number; // 0-100 map percent
   y: number;
+  transcript: TranscriptLine[];
 }
 
 const INITIAL: Citizen[] = [
@@ -29,10 +35,19 @@ const INITIAL: Citizen[] = [
       "Rising groundwater on ground level. Power grid offline. No medical injuries reported. Needs immediate boat evacuation route to elevated ground.",
     x: 32,
     y: 41,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you and your family safe right now?" },
+      { t: "00:04", speaker: "Caller", text: "The water is inside the house, we moved everyone upstairs." },
+      { t: "00:09", speaker: "AI", text: "Understood. Can you confirm your exact block and street number?" },
+      { t: "00:13", speaker: "Caller", text: "Sector G-11, Block 4, near the community mosque." },
+      { t: "00:18", speaker: "AI", text: "Noted. How many people are with you, and is anyone injured?" },
+      { t: "00:22", speaker: "Caller", text: "Four of us. My youngest is scared but no injuries." },
+      { t: "00:27", speaker: "AI", text: "Stay on the upper floor. A boat evacuation route is being prepared now." },
+    ],
   },
   {
     id: "SF-2042",
-    location: "Johar Colony, Lane 3",
+    location: "Gulistan-e-Johar, Lane 3",
     latency: "Streaming Live",
     urgency: "trapped",
     headcount: "Elderly Couple",
@@ -40,6 +55,15 @@ const INITIAL: Citizen[] = [
       "Sheltering on second floor. Water approaching balcony. Insulin supply low, mobility limited. Requesting priority medical extraction.",
     x: 68,
     y: 58,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant, what is your immediate location?" },
+      { t: "00:05", speaker: "Caller", text: "Water is rising, we are on the second floor of our house in Gulistan-e-Johar." },
+      { t: "00:11", speaker: "AI", text: "Thank you. Is anyone with you, and does anyone need medication?" },
+      { t: "00:16", speaker: "Caller", text: "Just my husband and me. He is diabetic, we have insulin for one more day." },
+      { t: "00:22", speaker: "AI", text: "Please move to the highest safe room. I am flagging this as a priority medical extraction." },
+      { t: "00:28", speaker: "Caller", text: "Please hurry, the water reached the balcony." },
+      { t: "00:32", speaker: "AI", text: "A relief team has been notified. Keep this line open, help is on the way." },
+    ],
   },
   {
     id: "SF-2038",
@@ -51,6 +75,13 @@ const INITIAL: Citizen[] = [
       "Routed to Karsaz Relief Camp via northern service road. Confirmed safe arrival, all members accounted for.",
     x: 54,
     y: 72,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Please describe your situation." },
+      { t: "00:05", speaker: "Caller", text: "We are six people, our street is flooded but the car still runs." },
+      { t: "00:10", speaker: "AI", text: "Take the northern service road toward Karsaz. It is clear and staffed." },
+      { t: "00:16", speaker: "Caller", text: "Understood. We are leaving now." },
+      { t: "00:24", speaker: "AI", text: "Route confirmed. Relief camp notified of your arrival." },
+    ],
   },
   {
     id: "SF-2035",
@@ -62,6 +93,13 @@ const INITIAL: Citizen[] = [
       "Evacuated to municipal high school shelter. Received dry supplies and drinking water. No further action required.",
     x: 22,
     y: 66,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you in a safe location?" },
+      { t: "00:04", speaker: "Caller", text: "Not yet, we need somewhere dry for our daughter." },
+      { t: "00:09", speaker: "AI", text: "The municipal high school shelter is two blocks north and open now." },
+      { t: "00:15", speaker: "Caller", text: "Walking there now, thank you." },
+      { t: "00:22", speaker: "AI", text: "Arrival confirmed. Case archived." },
+    ],
   },
   {
     id: "SF-2031",
@@ -73,6 +111,13 @@ const INITIAL: Citizen[] = [
       "Guided along inland pedestrian corridor to community center. Reunited with family. Case closed.",
     x: 78,
     y: 30,
+    transcript: [
+      { t: "00:00", speaker: "AI", text: "Safa Emergency Assistant. Are you alone, and are you mobile?" },
+      { t: "00:05", speaker: "Caller", text: "Yes, alone. I can walk but the main road is submerged." },
+      { t: "00:11", speaker: "AI", text: "Use the inland pedestrian corridor behind Street 21 toward the community center." },
+      { t: "00:17", speaker: "Caller", text: "Okay, moving now." },
+      { t: "00:25", speaker: "AI", text: "Reunion confirmed at community center. Case closed." },
+    ],
   },
 ];
 
@@ -88,7 +133,17 @@ function useClock() {
 function Dashboard() {
   const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [drawerId, setDrawerId] = useState<string | null>(null);
   const now = useClock();
+
+  useEffect(() => {
+    if (!drawerId) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerId(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerId]);
+
+  const drawerCitizen = citizens.find((c) => c.id === drawerId) ?? null;
 
   const dispatch = (id: string) => {
     setCitizens((prev) =>
@@ -205,12 +260,15 @@ function Dashboard() {
                   focused={c.id === focusedId}
                   onDispatch={() => dispatch(c.id)}
                   onHover={() => setFocusedId(c.id)}
+                  onOpen={() => setDrawerId(c.id)}
                 />
               ))}
             </div>
           </section>
         </div>
       </main>
+
+      <VoiceSessionDrawer citizen={drawerCitizen} onClose={() => setDrawerId(null)} />
     </div>
   );
 }
@@ -418,17 +476,23 @@ function CareCard({
   focused,
   onDispatch,
   onHover,
+  onOpen,
 }: {
   citizen: Citizen;
   focused: boolean;
   onDispatch: () => void;
   onHover: () => void;
+  onOpen: () => void;
 }) {
   const isActive = citizen.urgency === "trapped";
   return (
     <article
       onMouseEnter={onHover}
-      className={`fade-up rounded-3xl border p-6 transition-all duration-300 ${
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
+      className={`fade-up cursor-pointer rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-0.5 ${
         isActive
           ? "bg-peach border-peach-deep/20"
           : "bg-sage border-sage-deep/15"
@@ -486,7 +550,10 @@ function CareCard({
 
       {isActive ? (
         <button
-          onClick={onDispatch}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDispatch();
+          }}
           className="mt-5 w-full rounded-2xl bg-charcoal text-background py-3.5 text-sm font-medium tracking-wide hover:bg-charcoal/90 transition-all active:scale-[0.99] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.4)]"
         >
           Dispatch Safe Route SMS
@@ -497,5 +564,133 @@ function CareCard({
         </div>
       )}
     </article>
+  );
+}
+
+function VoiceSessionDrawer({
+  citizen,
+  onClose,
+}: {
+  citizen: Citizen | null;
+  onClose: () => void;
+}) {
+  const open = !!citizen;
+  const isActive = citizen?.urgency === "trapped";
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 z-40 bg-charcoal/25 backdrop-blur-[2px] transition-opacity duration-300 ${
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+        aria-hidden={!open}
+      />
+      {/* Panel */}
+      <aside
+        role="dialog"
+        aria-label="Live AI Voice Session"
+        className={`fixed top-0 right-0 z-50 h-full w-full max-w-[520px] bg-background border-l border-border shadow-[-24px_0_60px_-30px_rgba(80,60,40,0.35)] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        {citizen && (
+          <div className="flex h-full flex-col">
+            <header className="px-7 pt-7 pb-5 border-b border-border/60">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    {isActive ? (
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full rounded-full bg-peach-deep opacity-60 soft-pulse" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-peach-deep" />
+                      </span>
+                    ) : (
+                      <span className="h-2 w-2 rounded-full bg-sage-deep" />
+                    )}
+                    <span className="text-[0.65rem] uppercase tracking-[0.22em] text-charcoal/60">
+                      Live AI Voice Session
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-2xl text-charcoal mt-2 leading-tight">
+                    {citizen.location}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    {citizen.id} · {citizen.headcount} · {citizen.latency}
+                  </p>
+                </div>
+                <button
+                  onClick={onClose}
+                  aria-label="Close voice session"
+                  className="h-9 w-9 rounded-full bg-card border border-border flex items-center justify-center text-charcoal/60 hover:text-charcoal hover:bg-muted transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3 px-4 py-3 rounded-2xl bg-card border border-border/70">
+                <div className="flex items-end gap-[3px] h-6">
+                  {[0.4, 0.9, 0.6, 1, 0.7, 0.5, 0.85].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-[3px] rounded-full bg-charcoal/70"
+                      style={{
+                        height: `${h * 100}%`,
+                        animation: `soft-pulse ${1.2 + i * 0.15}s ease-in-out infinite`,
+                        animationDelay: `${i * 0.08}s`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="flex-1">
+                  <div className="text-[0.68rem] uppercase tracking-[0.2em] text-charcoal/50">
+                    Safa Voice API · Encrypted
+                  </div>
+                  <div className="text-sm text-charcoal/85 font-medium">
+                    Urdu · English mix · Auto-transcribed
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <div className="flex-1 overflow-y-auto px-7 py-6 space-y-4">
+              {citizen.transcript.map((line, i) => {
+                const isAI = line.speaker === "AI";
+                return (
+                  <div
+                    key={i}
+                    className={`fade-up flex flex-col gap-1 ${isAI ? "items-start" : "items-end"}`}
+                    style={{ animationDelay: `${i * 60}ms` }}
+                  >
+                    <div className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.2em] text-charcoal/45">
+                      <span>{isAI ? "Safa AI Agent" : "Caller"}</span>
+                      <span className="tabular-nums">{line.t}</span>
+                    </div>
+                    <div
+                      className={`max-w-[86%] rounded-3xl px-4 py-3 text-sm leading-relaxed border ${
+                        isAI
+                          ? "bg-card text-charcoal/90 border-border/70 rounded-tl-md"
+                          : "bg-charcoal text-background border-charcoal rounded-tr-md"
+                      }`}
+                    >
+                      {line.text}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <footer className="px-7 py-5 border-t border-border/60 bg-background/80">
+              <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.2em] text-charcoal/50">
+                <span>End-to-End Encrypted</span>
+                <span>Safa Voice API v2.4</span>
+              </div>
+            </footer>
+          </div>
+        )}
+      </aside>
+    </>
   );
 }
