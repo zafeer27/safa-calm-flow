@@ -217,6 +217,10 @@ function Dashboard() {
             </div>
           </div>
 
+          <div className="hidden md:flex flex-1 justify-center">
+            <ViewToggle view={view} onChange={setView} />
+          </div>
+
           <div className="flex items-center gap-4">
             <StatusBadge />
             <MetricPill label="Simultaneous Calls" value={String(activeCount + 2)} />
