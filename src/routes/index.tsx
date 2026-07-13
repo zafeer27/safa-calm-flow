@@ -148,6 +148,7 @@ function Dashboard() {
   const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
+  const [view, setView] = useState<View>("spatial");
   const now = useClock();
 
   useEffect(() => {
