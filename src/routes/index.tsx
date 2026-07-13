@@ -566,3 +566,131 @@ function CareCard({
     </article>
   );
 }
+
+function VoiceSessionDrawer({
+  citizen,
+  onClose,
+}: {
+  citizen: Citizen | null;
+  onClose: () => void;
+}) {
+  const open = !!citizen;
+  const isActive = citizen?.urgency === "trapped";
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 z-40 bg-charcoal/25 backdrop-blur-[2px] transition-opacity duration-300 ${
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+        aria-hidden={!open}
+      />
+      {/* Panel */}
+      <aside
+        role="dialog"
+        aria-label="Live AI Voice Session"
+        className={`fixed top-0 right-0 z-50 h-full w-full max-w-[520px] bg-background border-l border-border shadow-[-24px_0_60px_-30px_rgba(80,60,40,0.35)] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        {citizen && (
+          <div className="flex h-full flex-col">
+            <header className="px-7 pt-7 pb-5 border-b border-border/60">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    {isActive ? (
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full rounded-full bg-peach-deep opacity-60 soft-pulse" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-peach-deep" />
+                      </span>
+                    ) : (
+                      <span className="h-2 w-2 rounded-full bg-sage-deep" />
+                    )}
+                    <span className="text-[0.65rem] uppercase tracking-[0.22em] text-charcoal/60">
+                      Live AI Voice Session
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-2xl text-charcoal mt-2 leading-tight">
+                    {citizen.location}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    {citizen.id} · {citizen.headcount} · {citizen.latency}
+                  </p>
+                </div>
+                <button
+                  onClick={onClose}
+                  aria-label="Close voice session"
+                  className="h-9 w-9 rounded-full bg-card border border-border flex items-center justify-center text-charcoal/60 hover:text-charcoal hover:bg-muted transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3 px-4 py-3 rounded-2xl bg-card border border-border/70">
+                <div className="flex items-end gap-[3px] h-6">
+                  {[0.4, 0.9, 0.6, 1, 0.7, 0.5, 0.85].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-[3px] rounded-full bg-charcoal/70"
+                      style={{
+                        height: `${h * 100}%`,
+                        animation: `soft-pulse ${1.2 + i * 0.15}s ease-in-out infinite`,
+                        animationDelay: `${i * 0.08}s`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="flex-1">
+                  <div className="text-[0.68rem] uppercase tracking-[0.2em] text-charcoal/50">
+                    Safa Voice API · Encrypted
+                  </div>
+                  <div className="text-sm text-charcoal/85 font-medium">
+                    Urdu · English mix · Auto-transcribed
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <div className="flex-1 overflow-y-auto px-7 py-6 space-y-4">
+              {citizen.transcript.map((line, i) => {
+                const isAI = line.speaker === "AI";
+                return (
+                  <div
+                    key={i}
+                    className={`fade-up flex flex-col gap-1 ${isAI ? "items-start" : "items-end"}`}
+                    style={{ animationDelay: `${i * 60}ms` }}
+                  >
+                    <div className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.2em] text-charcoal/45">
+                      <span>{isAI ? "Safa AI Agent" : "Caller"}</span>
+                      <span className="tabular-nums">{line.t}</span>
+                    </div>
+                    <div
+                      className={`max-w-[86%] rounded-3xl px-4 py-3 text-sm leading-relaxed border ${
+                        isAI
+                          ? "bg-card text-charcoal/90 border-border/70 rounded-tl-md"
+                          : "bg-charcoal text-background border-charcoal rounded-tr-md"
+                      }`}
+                    >
+                      {line.text}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <footer className="px-7 py-5 border-t border-border/60 bg-background/80">
+              <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.2em] text-charcoal/50">
+                <span>End-to-End Encrypted</span>
+                <span>Safa Voice API v2.4</span>
+              </div>
+            </footer>
+          </div>
+        )}
+      </aside>
+    </>
+  );
+}
