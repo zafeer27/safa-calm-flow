@@ -13,6 +13,8 @@ import {
   YAxis,
 } from "recharts";
 import { Toaster, toast } from "sonner";
+import { TerritoryToggle, type Territory } from "@/components/territory-toggle";
+
 
 
 export const Route = createFileRoute("/")({
@@ -149,7 +151,9 @@ function Dashboard() {
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>("spatial");
+  const [territory, setTerritory] = useState<Territory>("urban");
   const now = useClock();
+
 
   useEffect(() => {
     if (!drawerId) return;
@@ -217,9 +221,11 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="hidden md:flex flex-1 justify-center">
+          <div className="hidden md:flex flex-1 justify-center items-center gap-3">
+            <TerritoryToggle value={territory} onChange={setTerritory} />
             <ViewToggle view={view} onChange={setView} />
           </div>
+
 
           <div className="flex items-center gap-4">
             <StatusBadge />
