@@ -154,7 +154,9 @@ function Dashboard() {
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>("spatial");
   const [territory, setTerritory] = useState<Territory>("urban");
+  const [role, setRole] = useState<UserRole>("ndma");
   const now = useClock();
+
 
 
   useEffect(() => {
