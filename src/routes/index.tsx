@@ -221,9 +221,11 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="hidden md:flex flex-1 justify-center">
+          <div className="hidden md:flex flex-1 justify-center items-center gap-3">
+            <TerritoryToggle value={territory} onChange={setTerritory} />
             <ViewToggle view={view} onChange={setView} />
           </div>
+
 
           <div className="flex items-center gap-4">
             <StatusBadge />
