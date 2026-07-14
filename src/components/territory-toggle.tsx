@@ -29,11 +29,12 @@ export function TerritoryToggle({ value, onChange }: TerritoryToggleProps) {
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "px-4 py-2 rounded-full text-[0.68rem] font-medium uppercase tracking-[0.18em] transition-colors",
+              "px-4 py-2 rounded-full text-[0.68rem] font-medium uppercase tracking-[0.18em] whitespace-nowrap transition-colors",
               active
                 ? "bg-sage text-charcoal"
                 : "text-muted-foreground hover:text-charcoal"
             )}
+
           >
             {option.label}
           </button>
