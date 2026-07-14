@@ -235,7 +235,9 @@ function Dashboard() {
             <StatusBadge />
             <MetricPill label="Simultaneous Calls" value={String(activeCount + 2)} />
             <Clock now={now} />
+            <ProfileDropdown role={role} onRoleChange={setRole} />
           </div>
+
         </div>
       </header>
 
