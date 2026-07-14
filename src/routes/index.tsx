@@ -151,7 +151,9 @@ function Dashboard() {
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>("spatial");
+  const [territory, setTerritory] = useState<Territory>("urban");
   const now = useClock();
+
 
   useEffect(() => {
     if (!drawerId) return;
