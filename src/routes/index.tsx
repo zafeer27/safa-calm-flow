@@ -233,7 +233,7 @@ function Dashboard() {
 
           <div className="flex items-center gap-4">
             <StatusBadge />
-            <MetricPill label="Simultaneous Calls" value={String(activeCount + 2)} />
+            <LiveRoutingBadge />
             <Clock now={now} />
             <ProfileDropdown role={role} onRoleChange={setRole} />
           </div>
