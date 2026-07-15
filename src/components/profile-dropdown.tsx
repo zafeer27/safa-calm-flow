@@ -53,7 +53,7 @@ export function ProfileDropdown({
         align="end"
         sideOffset={10}
         className={cn(
-          "w-72 rounded-3xl border border-peach-deep/15 bg-peach p-5 text-charcoal",
+          "w-[min(18rem,calc(100vw-2rem))] rounded-3xl border border-peach-deep/15 bg-peach p-5 text-charcoal",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -62,6 +62,7 @@ export function ProfileDropdown({
           "origin-(--radix-dropdown-menu-content-transform-origin)",
           "shadow-none"
         )}
+
       >
         <div className="flex flex-col gap-5">
           {/* Profile header */}
