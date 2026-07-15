@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import { Toaster, toast } from "sonner";
 import { TerritoryToggle, type Territory } from "@/components/territory-toggle";
+import { ProfileDropdown, type UserRole } from "@/components/profile-dropdown";
+
 
 
 
@@ -152,7 +154,9 @@ function Dashboard() {
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>("spatial");
   const [territory, setTerritory] = useState<Territory>("urban");
+  const [role, setRole] = useState<UserRole>("ndma");
   const now = useClock();
+
 
 
   useEffect(() => {
@@ -231,7 +235,9 @@ function Dashboard() {
             <StatusBadge />
             <MetricPill label="Simultaneous Calls" value={String(activeCount + 2)} />
             <Clock now={now} />
+            <ProfileDropdown role={role} onRoleChange={setRole} />
           </div>
+
         </div>
       </header>
 
