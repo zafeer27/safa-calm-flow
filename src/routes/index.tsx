@@ -273,6 +273,7 @@ function Dashboard() {
 
           {/* Care Board */}
           <section className="lg:col-span-2">
+            <KPICards />
             <div className="mb-4 flex items-baseline justify-between">
               <div>
                 <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
