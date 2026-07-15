@@ -243,70 +243,95 @@ function Dashboard() {
 
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          {/* Map or Analytics */}
-          <section className="lg:col-span-3">
-            {view === "spatial" ? (
-              <>
-                <div className="mb-4 flex items-baseline justify-between">
-                  <div>
-                    <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Karachi Metropolitan · Live coordinate mesh
-                    </p>
+        {territory === "rural" ? (
+          <RuralPlaceholder />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            {/* Map or Analytics */}
+            <section className="lg:col-span-3">
+              {view === "spatial" ? (
+                <>
+                  <div className="mb-4 flex items-baseline justify-between">
+                    <div>
+                      <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Karachi Metropolitan · Live coordinate mesh
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <LegendDot color="peach" label="Active alert" />
+                      <LegendDot color="sage" label="Routed safe" />
+                    </div>
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <LegendDot color="peach" label="Active alert" />
-                    <LegendDot color="sage" label="Routed safe" />
-                  </div>
-                </div>
-                <MapPanel
-                  citizens={citizens}
-                  focusedId={focusedId}
-                  onSelect={(id) => setFocusedId(id)}
-                />
-              </>
-            ) : (
-              <AnalyticsPanel citizens={citizens} />
-            )}
-          </section>
-
-          {/* Care Board */}
-          <section className="lg:col-span-2">
-            <KPICards />
-            <div className="mb-4 flex items-baseline justify-between">
-              <div>
-                <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {activeCount} awaiting dispatch · {citizens.length - activeCount} routed
-                </p>
-              </div>
-              {focusedId && (
-                <button
-                  onClick={() => setFocusedId(null)}
-                  className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
-                >
-                  Clear focus
-                </button>
+                  <MapPanel
+                    citizens={citizens}
+                    focusedId={focusedId}
+                    onSelect={(id) => setFocusedId(id)}
+                  />
+                </>
+              ) : (
+                <AnalyticsPanel citizens={citizens} />
               )}
-            </div>
-            <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
-              {orderedCitizens.map((c) => (
-                <CareCard
-                  key={c.id}
-                  citizen={c}
-                  focused={c.id === focusedId}
-                  onDispatch={() => dispatch(c.id)}
-                  onHover={() => setFocusedId(c.id)}
-                  onOpen={() => setDrawerId(c.id)}
-                />
-              ))}
-            </div>
-          </section>
-        </div>
+            </section>
+
+            {/* Care Board */}
+            <section className="lg:col-span-2">
+              <KPICards />
+              <div className="mb-4 flex items-baseline justify-between">
+                <div>
+                  <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {activeCount} awaiting dispatch · {citizens.length - activeCount} routed
+                  </p>
+                </div>
+                {focusedId && (
+                  <button
+                    onClick={() => setFocusedId(null)}
+                    className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
+                  >
+                    Clear focus
+                  </button>
+                )}
+              </div>
+              <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
+                {orderedCitizens.map((c) => (
+                  <CareCard
+                    key={c.id}
+                    citizen={c}
+                    focused={c.id === focusedId}
+                    onDispatch={() => dispatch(c.id)}
+                    onHover={() => setFocusedId(c.id)}
+                    onOpen={() => setDrawerId(c.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
       </main>
 
       <VoiceSessionDrawer citizen={drawerCitizen} onClose={() => setDrawerId(null)} />
+    </div>
+  );
+}
+
+function RuralPlaceholder() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="rounded-3xl border border-border bg-card p-12 text-center max-w-md">
+        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-sage/40">
+          <span className="relative flex h-3 w-3">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-sage-deep opacity-60 soft-pulse" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-sage-deep" />
+          </span>
+        </div>
+        <h2 className="font-serif text-3xl text-charcoal leading-tight">
+          Rural Agricultural Triage Active
+        </h2>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Agricultural zone triage data is syncing. The full field map and crop-community care cards will appear here.
+        </p>
+      </div>
     </div>
   );
 }
