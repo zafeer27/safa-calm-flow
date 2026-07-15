@@ -325,13 +325,16 @@ function StatusBadge() {
   );
 }
 
-function MetricPill({ label, value }: { label: string; value: string }) {
+function LiveRoutingBadge() {
   return (
-    <div className="px-4 py-2 rounded-full bg-card border border-border flex items-center gap-3">
-      <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">
-        {label}
+    <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-peach/60 border border-peach-deep/15">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full rounded-full bg-peach-deep opacity-60 soft-pulse" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-peach-deep" />
       </span>
-      <span className="font-serif text-lg text-charcoal leading-none">{value}</span>
+      <span className="text-xs font-medium text-charcoal tracking-wide">
+        Live Routing: Active
+      </span>
     </div>
   );
 }
