@@ -761,6 +761,39 @@ function AnalyticsPanel({ citizens }: { citizens: Citizen[] }) {
   );
 }
 
+function KPICards() {
+  return (
+    <div className="flex gap-4 overflow-x-auto pb-3 mb-5 snap-x snap-mandatory">
+      <div className="min-w-[170px] flex-1 snap-start rounded-[2rem] bg-peach p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] font-medium text-charcoal/70">
+          Avg Triage Time
+        </div>
+        <div className="mt-4 flex items-center gap-2.5">
+          <span className="font-serif text-4xl text-charcoal leading-none">14s</span>
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-60 soft-pulse" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+          </span>
+        </div>
+      </div>
+
+      <div className="min-w-[170px] flex-1 snap-start rounded-[2rem] bg-sage p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] font-medium text-charcoal/70">
+          Dialect Bypasses
+        </div>
+        <div className="mt-4 font-serif text-4xl text-charcoal leading-none">8 Active</div>
+      </div>
+
+      <div className="min-w-[170px] flex-1 snap-start rounded-[2rem] bg-[oklch(0.97_0.01_85)] border border-border/60 p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] font-medium text-charcoal/70">
+          Active Rescues
+        </div>
+        <div className="mt-4 font-serif text-4xl text-charcoal leading-none">2 Awaiting</div>
+      </div>
+    </div>
+  );
+}
+
 function VoiceSessionDrawer({
   citizen,
   onClose,
