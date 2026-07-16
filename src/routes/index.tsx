@@ -243,71 +243,33 @@ function Dashboard() {
 
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
-        {territory === "rural" ? (
-          <RuralDashboard />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            {/* Map or Analytics */}
-            <section className="lg:col-span-3">
-              {view === "spatial" ? (
-                <>
-                  <div className="mb-4 flex items-baseline justify-between">
-                    <div>
-                      <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Karachi Metropolitan · Live coordinate mesh
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <LegendDot color="peach" label="Active alert" />
-                      <LegendDot color="sage" label="Routed safe" />
-                    </div>
-                  </div>
-                  <MapPanel
-                    citizens={citizens}
-                    focusedId={focusedId}
-                    onSelect={(id) => setFocusedId(id)}
-                  />
-                </>
-              ) : (
-                <AnalyticsPanel citizens={citizens} />
-              )}
-            </section>
-
-            {/* Care Board */}
-            <section className="lg:col-span-2">
-              <KPICards />
-              <div className="mb-4 flex items-baseline justify-between">
-                <div>
-                  <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {activeCount} awaiting dispatch · {citizens.length - activeCount} routed
-                  </p>
-                </div>
-                {focusedId && (
-                  <button
-                    onClick={() => setFocusedId(null)}
-                    className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
-                  >
-                    Clear focus
-                  </button>
-                )}
-              </div>
-              <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
-                {orderedCitizens.map((c) => (
-                  <CareCard
-                    key={c.id}
-                    citizen={c}
-                    focused={c.id === focusedId}
-                    onDispatch={() => dispatch(c.id)}
-                    onHover={() => setFocusedId(c.id)}
-                    onOpen={() => setDrawerId(c.id)}
-                  />
-                ))}
-              </div>
-            </section>
+        <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 items-start">
+          <div className="lg:col-span-7 min-w-0">
+            {territory === "rural" ? (
+              <RuralDashboard />
+            ) : (
+              <UrbanDashboard
+                citizens={citizens}
+                orderedCitizens={orderedCitizens}
+                focusedId={focusedId}
+                setFocusedId={setFocusedId}
+                setDrawerId={setDrawerId}
+                dispatch={dispatch}
+                activeCount={activeCount}
+                view={view}
+              />
+            )}
           </div>
-        )}
+          <aside className="lg:col-span-3 min-w-0 lg:sticky lg:top-24">
+            <div className="mb-4">
+              <h2 className="font-serif text-2xl text-charcoal">System Analytics</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Live operational telemetry
+              </p>
+            </div>
+            <AnalyticsPanel citizens={citizens} />
+          </aside>
+        </div>
       </main>
 
       <VoiceSessionDrawer citizen={drawerCitizen} onClose={() => setDrawerId(null)} />
