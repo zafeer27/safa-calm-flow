@@ -244,7 +244,7 @@ function Dashboard() {
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
         {territory === "rural" ? (
-          <RuralPlaceholder />
+          <RuralDashboard />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
             {/* Map or Analytics */}
@@ -315,22 +315,400 @@ function Dashboard() {
   );
 }
 
-function RuralPlaceholder() {
+interface CropCommunity {
+  id: string;
+  location: string;
+  status: "critical" | "stable";
+  headcount: string;
+  floodLevel: string;
+  livestock: string;
+  cropDamage: string;
+  summary: string;
+  x: number;
+  y: number;
+}
+
+const RURAL_COMMUNITIES: CropCommunity[] = [
+  {
+    id: "RF-1207",
+    location: "Thatta District · Village Cluster 4",
+    status: "critical",
+    headcount: "Community of 82",
+    floodLevel: "Critical · 1.4m",
+    livestock: "Evacuation In Progress",
+    cropDamage: "Est. 68% Rice Paddy Loss",
+    summary:
+      "Monsoon overflow from Indus tributary. Farmland fully submerged. Livestock corridor opened toward higher ground near District Line.",
+    x: 24,
+    y: 38,
+  },
+  {
+    id: "RF-1211",
+    location: "Dadu · Kacho Belt, Sector 2",
+    status: "critical",
+    headcount: "Community of 47",
+    floodLevel: "Rising · 0.9m",
+    livestock: "Awaiting Transport",
+    cropDamage: "Est. 42% Cotton Field Loss",
+    summary:
+      "Standing water on cotton fields for 72 hours. Cattle sheltered on raised embankment. Feed reserves at three-day capacity.",
+    x: 62,
+    y: 30,
+  },
+  {
+    id: "RF-1198",
+    location: "Sanghar · Wheat Belt East",
+    status: "stable",
+    headcount: "Community of 63",
+    floodLevel: "Receding · 0.3m",
+    livestock: "Secured on Higher Ground",
+    cropDamage: "Est. 18% Wheat Yield Loss",
+    summary:
+      "Water table receding after upstream diversion. Grain silos intact. Community sheltering at agricultural extension center.",
+    x: 46,
+    y: 62,
+  },
+  {
+    id: "RF-1189",
+    location: "Nawabshah · Sugarcane Fields",
+    status: "stable",
+    headcount: "Community of 104",
+    floodLevel: "Contained · 0.2m",
+    livestock: "Fully Accounted For",
+    cropDamage: "Est. 9% Sugarcane Loss",
+    summary:
+      "Drainage channels redirected excess water. Sugarcane crop mostly preserved. All families returned from temporary shelter.",
+    x: 74,
+    y: 55,
+  },
+];
+
+function RuralDashboard() {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const critical = RURAL_COMMUNITIES.filter((c) => c.status === "critical").length;
+  const stable = RURAL_COMMUNITIES.length - critical;
+  const ordered = focusedId
+    ? [
+        RURAL_COMMUNITIES.find((c) => c.id === focusedId)!,
+        ...RURAL_COMMUNITIES.filter((c) => c.id !== focusedId),
+      ]
+    : RURAL_COMMUNITIES;
+
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="rounded-3xl border border-border bg-card p-12 text-center max-w-md">
-        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-sage/40">
-          <span className="relative flex h-3 w-3">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-sage-deep opacity-60 soft-pulse" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-sage-deep" />
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+      <section className="lg:col-span-3">
+        <div className="mb-4 flex items-baseline justify-between">
+          <div>
+            <h2 className="font-serif text-2xl text-charcoal">Agricultural Triage Map</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Sindh Rural Belt · Topographic overlay
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <LegendDot color="peach" label="Critical zone" />
+            <LegendDot color="sage" label="Stabilizing" />
+          </div>
+        </div>
+        <RuralMapPanel
+          communities={RURAL_COMMUNITIES}
+          focusedId={focusedId}
+          onSelect={setFocusedId}
+        />
+      </section>
+
+      <section className="lg:col-span-2">
+        <RuralKPICards />
+        <div className="mb-4 flex items-baseline justify-between">
+          <div>
+            <h2 className="font-serif text-2xl text-charcoal">Crop-Community Care</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {critical} critical · {stable} stabilizing
+            </p>
+          </div>
+          {focusedId && (
+            <button
+              onClick={() => setFocusedId(null)}
+              className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
+            >
+              Clear focus
+            </button>
+          )}
+        </div>
+        <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
+          {ordered.map((c) => (
+            <CropCommunityCard
+              key={c.id}
+              community={c}
+              focused={c.id === focusedId}
+              onHover={() => setFocusedId(c.id)}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RuralKPICards() {
+  return (
+    <div className="flex gap-4 overflow-x-auto pb-3 mb-5 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-w-[190px] flex-1 snap-start rounded-[2rem] bg-peach p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] tracking-[0.2em] font-medium text-charcoal/70" style={{ fontVariant: "small-caps" }}>
+          Peak Flood Level
+        </div>
+        <div className="mt-4 flex items-baseline gap-2.5">
+          <span className="font-serif text-4xl text-charcoal leading-none whitespace-nowrap">1.4m</span>
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-60 soft-pulse" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
           </span>
         </div>
-        <h2 className="font-serif text-3xl text-charcoal leading-tight">
-          Rural Agricultural Triage Active
-        </h2>
-        <p className="mt-4 text-sm text-muted-foreground">
-          Agricultural zone triage data is syncing. The full field map and crop-community care cards will appear here.
+      </div>
+
+      <div className="min-w-[190px] flex-1 snap-start rounded-[2rem] bg-sage p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] tracking-[0.2em] font-medium text-charcoal/70" style={{ fontVariant: "small-caps" }}>
+          Livestock Moved
+        </div>
+        <div className="mt-4 font-serif text-4xl text-charcoal leading-none whitespace-nowrap">1,240 Head</div>
+      </div>
+
+      <div className="min-w-[190px] flex-1 snap-start rounded-[2rem] bg-[oklch(0.97_0.01_85)] border border-border/60 p-6 flex flex-col justify-between">
+        <div className="text-[0.65rem] tracking-[0.2em] font-medium text-charcoal/70" style={{ fontVariant: "small-caps" }}>
+          Crop Damage
+        </div>
+        <div className="mt-4 font-serif text-4xl text-charcoal leading-none whitespace-nowrap">34% Avg</div>
+      </div>
+    </div>
+  );
+}
+
+function RuralMapPanel({
+  communities,
+  focusedId,
+  onSelect,
+}: {
+  communities: CropCommunity[];
+  focusedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="relative rounded-3xl border border-border bg-card overflow-hidden shadow-[0_20px_60px_-30px_rgba(80,60,40,0.15)]">
+      <svg
+        viewBox="0 0 100 70"
+        className="w-full h-[560px] block"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id="terrainGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="oklch(0.95 0.03 130)" />
+            <stop offset="100%" stopColor="oklch(0.9 0.05 135)" />
+          </linearGradient>
+          <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="oklch(0.9 0.03 220)" />
+            <stop offset="100%" stopColor="oklch(0.85 0.04 220)" />
+          </linearGradient>
+        </defs>
+
+        <rect width="100" height="70" fill="url(#terrainGrad)" />
+
+        {/* Topographic contour lines */}
+        <g fill="none" stroke="oklch(0.78 0.05 135)" strokeWidth="0.12" opacity="0.55">
+          <path d="M -5 20 Q 20 14 45 22 T 105 18" />
+          <path d="M -5 26 Q 22 20 48 28 T 105 24" />
+          <path d="M -5 34 Q 25 28 50 36 T 105 32" />
+          <path d="M -5 44 Q 28 38 52 46 T 105 42" />
+          <path d="M -5 54 Q 30 48 55 56 T 105 52" />
+          <path d="M -5 62 Q 32 58 58 64 T 105 60" />
+        </g>
+        <g fill="none" stroke="oklch(0.72 0.06 135)" strokeWidth="0.08" opacity="0.4">
+          <path d="M -5 17 Q 20 12 45 19 T 105 15" />
+          <path d="M -5 30 Q 25 24 50 32 T 105 28" />
+          <path d="M -5 48 Q 30 42 55 50 T 105 46" />
+        </g>
+
+        {/* Field parcels — softer, organic */}
+        {[
+          { x: 10, y: 8, w: 18, h: 10, tint: "oklch(0.93 0.05 130)" },
+          { x: 32, y: 6, w: 22, h: 12, tint: "oklch(0.94 0.045 125)" },
+          { x: 58, y: 10, w: 26, h: 14, tint: "oklch(0.92 0.055 135)" },
+          { x: 14, y: 46, w: 20, h: 12, tint: "oklch(0.94 0.04 128)" },
+          { x: 40, y: 48, w: 24, h: 14, tint: "oklch(0.91 0.06 132)" },
+          { x: 68, y: 44, w: 18, h: 16, tint: "oklch(0.93 0.05 130)" },
+        ].map((p, i) => (
+          <rect
+            key={i}
+            x={p.x}
+            y={p.y}
+            width={p.w}
+            height={p.h}
+            rx="1.6"
+            fill={p.tint}
+            stroke="oklch(0.72 0.06 135)"
+            strokeWidth="0.14"
+            opacity="0.85"
+          />
+        ))}
+
+        {/* Meandering river */}
+        <path
+          d="M -2 34 Q 18 30 32 38 Q 48 46 62 40 Q 78 34 102 42"
+          fill="none"
+          stroke="url(#riverGrad)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+        <path
+          d="M -2 34 Q 18 30 32 38 Q 48 46 62 40 Q 78 34 102 42"
+          fill="none"
+          stroke="oklch(0.82 0.045 220)"
+          strokeWidth="0.3"
+          strokeLinecap="round"
+          opacity="0.6"
+        />
+
+        {/* Rural roads */}
+        <g stroke="oklch(0.78 0.03 90)" strokeWidth="0.28" fill="none" strokeLinecap="round" strokeDasharray="1.2 0.8">
+          <path d="M 0 24 Q 40 22 100 26" />
+          <path d="M 20 0 Q 22 30 26 70" />
+          <path d="M 70 0 Q 72 32 68 70" opacity="0.7" />
+        </g>
+      </svg>
+
+      <div className="absolute inset-0">
+        {communities.map((c) => (
+          <RuralMapPin
+            key={c.id}
+            community={c}
+            focused={c.id === focusedId}
+            onClick={() => onSelect(c.id)}
+          />
+        ))}
+      </div>
+
+      <div className="absolute bottom-4 left-5 text-[0.62rem] uppercase tracking-[0.2em] text-muted-foreground/70">
+        Safa Mesh · Sindh Rural Belt v4.2
+      </div>
+    </div>
+  );
+}
+
+function RuralMapPin({
+  community,
+  focused,
+  onClick,
+}: {
+  community: CropCommunity;
+  focused: boolean;
+  onClick: () => void;
+}) {
+  const isCritical = community.status === "critical";
+  return (
+    <button
+      onClick={onClick}
+      className="absolute -translate-x-1/2 -translate-y-1/2 group focus:outline-none"
+      style={{ left: `${community.x}%`, top: `${community.y}%` }}
+      aria-label={`Focus ${community.location}`}
+    >
+      <div className="relative flex items-center justify-center">
+        {isCritical && (
+          <>
+            <span className="absolute h-10 w-10 rounded-full bg-peach-deep/40 radar-ring" />
+            <span
+              className="absolute h-10 w-10 rounded-full bg-peach-deep/30 radar-ring"
+              style={{ animationDelay: "1.2s" }}
+            />
+          </>
+        )}
+        <span
+          className={`relative h-5 w-5 rounded-full border-2 border-background shadow-md transition-transform group-hover:scale-125 ${
+            isCritical ? "bg-peach-deep" : "bg-sage-deep"
+          } ${focused ? "scale-125 ring-4 ring-charcoal/10" : ""}`}
+        />
+      </div>
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap px-2.5 py-1 rounded-full bg-card border border-border text-[0.65rem] text-charcoal shadow-sm transition-opacity ${
+          focused ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}
+      >
+        {community.location}
+      </div>
+    </button>
+  );
+}
+
+function CropCommunityCard({
+  community,
+  focused,
+  onHover,
+}: {
+  community: CropCommunity;
+  focused: boolean;
+  onHover: () => void;
+}) {
+  const isCritical = community.status === "critical";
+  return (
+    <article
+      onMouseEnter={onHover}
+      className={`fade-up rounded-3xl border p-6 transition-all duration-300 ${
+        isCritical
+          ? "bg-peach border-peach-deep/20"
+          : "bg-sage border-sage-deep/15"
+      } ${focused ? "ring-2 ring-charcoal/15 shadow-lg" : "shadow-[0_4px_20px_-12px_rgba(80,60,40,0.15)]"}`}
+    >
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            {isCritical && (
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-peach-deep opacity-60 soft-pulse" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-peach-deep" />
+              </span>
+            )}
+            <span
+              className={`text-[0.65rem] uppercase tracking-[0.2em] font-medium ${
+                isCritical ? "text-peach-foreground" : "text-sage-foreground"
+              }`}
+            >
+              {isCritical ? "Critical · Field Response" : "Stabilizing · Monitored"}
+            </span>
+          </div>
+          <h3 className="font-serif text-xl text-charcoal mt-1.5 leading-tight">
+            {community.location}
+          </h3>
+        </div>
+        <div className="text-right">
+          <div className="text-[0.65rem] uppercase tracking-[0.18em] text-charcoal/50">
+            {community.id}
+          </div>
+          <div className="text-xs mt-1 text-charcoal/60">{community.headcount}</div>
+        </div>
+      </header>
+
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <RuralMetric label="Flood Level" value={community.floodLevel} />
+        <RuralMetric label="Livestock" value={community.livestock} />
+        <RuralMetric label="Crop Damage" value={community.cropDamage} />
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-background/70 border border-border/50 p-4">
+        <p className="text-[0.68rem] uppercase tracking-[0.18em] text-charcoal/50 mb-2">
+          Field Officer Summary
         </p>
+        <p className="text-sm leading-relaxed text-charcoal/85">{community.summary}</p>
+      </div>
+    </article>
+  );
+}
+
+function RuralMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-background/60 border border-border/50 px-3 py-2.5">
+      <div className="text-[0.58rem] uppercase tracking-[0.16em] text-charcoal/50">
+        {label}
+      </div>
+      <div className="text-[0.72rem] text-charcoal/90 font-medium mt-1 leading-snug">
+        {value}
       </div>
     </div>
   );
