@@ -248,16 +248,57 @@ function Dashboard() {
             {territory === "rural" ? (
               <RuralDashboard />
             ) : (
-              <UrbanDashboard
-                citizens={citizens}
-                orderedCitizens={orderedCitizens}
-                focusedId={focusedId}
-                setFocusedId={setFocusedId}
-                setDrawerId={setDrawerId}
-                dispatch={dispatch}
-                activeCount={activeCount}
-                view={view}
-              />
+              <>
+                <div className="mb-4 flex items-baseline justify-between">
+                  <div>
+                    <h2 className="font-serif text-2xl text-charcoal">Spatial Triage Map</h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Karachi Metropolitan · Live coordinate mesh
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <LegendDot color="peach" label="Active alert" />
+                    <LegendDot color="sage" label="Routed safe" />
+                  </div>
+                </div>
+                <MapPanel
+                  citizens={citizens}
+                  focusedId={focusedId}
+                  onSelect={(id) => setFocusedId(id)}
+                />
+                <div className="mt-8">
+                  <KPICards />
+                  <div className="mb-4 flex items-baseline justify-between">
+                    <div>
+                      <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {activeCount} awaiting dispatch · {citizens.length - activeCount} routed
+                      </p>
+                    </div>
+                    {focusedId && (
+                      <button
+                        onClick={() => setFocusedId(null)}
+                        className="text-xs text-muted-foreground hover:text-charcoal transition-colors"
+                      >
+                        Clear focus
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {orderedCitizens.map((c) => (
+                      <CareCard
+                        key={c.id}
+                        citizen={c}
+                        focused={c.id === focusedId}
+                        onDispatch={() => dispatch(c.id)}
+                        onHover={() => setFocusedId(c.id)}
+                        onOpen={() => setDrawerId(c.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {view === "analytics" && null}
+              </>
             )}
           </div>
           <aside className="lg:col-span-3 min-w-0 lg:sticky lg:top-24">
