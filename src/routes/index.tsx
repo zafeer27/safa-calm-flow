@@ -244,7 +244,7 @@ function Dashboard() {
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
         {territory === "rural" ? (
-          <RuralPlaceholder />
+          <RuralDashboard />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
             {/* Map or Analytics */}
