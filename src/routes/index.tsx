@@ -398,28 +398,25 @@ function RuralDashboard() {
     : RURAL_COMMUNITIES;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-      <section className="lg:col-span-3">
-        <div className="mb-4 flex items-baseline justify-between">
-          <div>
-            <h2 className="font-serif text-2xl text-charcoal">Agricultural Triage Map</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Sindh Rural Belt · Topographic overlay
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <LegendDot color="peach" label="Critical zone" />
-            <LegendDot color="sage" label="Stabilizing" />
-          </div>
+    <>
+      <div className="mb-4 flex items-baseline justify-between">
+        <div>
+          <h2 className="font-serif text-2xl text-charcoal">Agricultural Triage Map</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Sindh Rural Belt · Topographic overlay
+          </p>
         </div>
-        <RuralMapPanel
-          communities={RURAL_COMMUNITIES}
-          focusedId={focusedId}
-          onSelect={setFocusedId}
-        />
-      </section>
-
-      <section className="lg:col-span-2">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <LegendDot color="peach" label="Critical zone" />
+          <LegendDot color="sage" label="Stabilizing" />
+        </div>
+      </div>
+      <RuralMapPanel
+        communities={RURAL_COMMUNITIES}
+        focusedId={focusedId}
+        onSelect={setFocusedId}
+      />
+      <div className="mt-8">
         <RuralKPICards />
         <div className="mb-4 flex items-baseline justify-between">
           <div>
@@ -437,7 +434,7 @@ function RuralDashboard() {
             </button>
           )}
         </div>
-        <div className="space-y-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 -mr-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {ordered.map((c) => (
             <CropCommunityCard
               key={c.id}
@@ -447,8 +444,8 @@ function RuralDashboard() {
             />
           ))}
         </div>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }
 
