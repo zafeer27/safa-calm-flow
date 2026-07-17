@@ -308,7 +308,7 @@ function Dashboard() {
                 Live operational telemetry
               </p>
             </div>
-            <AnalyticsPanel citizens={citizens} />
+            <AnalyticsPanel citizens={citizens} territory={territory} />
           </aside>
         </div>
       </main>
@@ -1048,39 +1048,77 @@ const CALLS_BY_HOUR = [
   { hour: "14:00", calls: 41 },
 ];
 
-function AnalyticsPanel({ citizens }: { citizens: Citizen[] }) {
+const FIELD_SENSOR_UPTIME = [
+  { region: "Thatta", uptime: 84 },
+  { region: "Dadu", uptime: 68 },
+  { region: "Sanghar", uptime: 97 },
+  { region: "Nawabshah", uptime: 92 },
+];
+
+function AnalyticsPanel({
+  citizens,
+  territory,
+}: {
+  citizens: Citizen[];
+  territory: Territory;
+}) {
+  const isUrban = territory === "urban";
+
   const trapped = citizens.filter((c) => c.urgency === "trapped").length;
   const safe = citizens.filter((c) => c.urgency === "safe").length;
+  const ruralCritical = RURAL_COMMUNITIES.filter((c) => c.status === "critical").length;
+  const ruralStable = RURAL_COMMUNITIES.filter((c) => c.status === "stable").length;
 
-  const statusData = [
+  const urbanStatusData = [
     { name: "Trapped / Urgent", value: trapped, fill: "var(--peach-deep)" },
     { name: "Routed / Safe", value: safe, fill: "var(--sage-deep)" },
   ];
 
-  const stats = [
+  const ruralStatusData = [
+    { name: "Critical", value: ruralCritical, fill: "var(--peach-deep)" },
+    { name: "Stabilizing", value: ruralStable, fill: "var(--sage-deep)" },
+  ];
+
+  const statusData = isUrban ? urbanStatusData : ruralStatusData;
+
+  const urbanStats = [
     { label: "Average AI Triaging Time", value: "14s", sub: "3.2s faster than yesterday" },
     { label: "Active Streaming Calls", value: String(trapped + 2), sub: "from live voice mesh" },
     { label: "Resolved Cases", value: String(safe), sub: "routed to safety" },
     { label: "Total Tracked", value: String(citizens.length), sub: "citizens on dashboard" },
   ];
 
+  const ruralStats = [
+    { label: "Drone Battery Levels", value: "72%", sub: "Avg across fleet" },
+    { label: "Mesh Network Latency", value: "34ms", sub: "Stable link" },
+    { label: "Livestock Secured", value: "104", sub: "Fully accounted for" },
+  ];
+
+  const stats = isUrban ? urbanStats : ruralStats;
+
   return (
     <div className="fade-up space-y-6">
       <div className="mb-4">
         <h2 className="font-serif text-2xl text-charcoal">System Analytics</h2>
-        <p className="text-sm text-muted-foreground mt-1">Operational overview · Last 24 hours</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {isUrban ? "Operational overview · Last 24 hours" : "Field telemetry overview · Rural belt"}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]">
-          <h3 className="font-serif text-lg text-charcoal mb-1">Inbound Calls by Hour</h3>
-          <p className="text-xs text-muted-foreground mb-4">Peak volume at 11:00</p>
+          <h3 className="font-serif text-lg text-charcoal mb-1">
+            {isUrban ? "Inbound Calls by Hour" : "Field Sensor Uptime"}
+          </h3>
+          <p className="text-xs text-muted-foreground mb-4">
+            {isUrban ? "Peak volume at 11:00" : "Sensor coverage by district"}
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={CALLS_BY_HOUR}>
+              <BarChart data={isUrban ? CALLS_BY_HOUR : FIELD_SENSOR_UPTIME}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
-                  dataKey="hour"
+                  dataKey={isUrban ? "hour" : "region"}
                   tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   axisLine={false}
                   tickLine={false}
@@ -1099,15 +1137,19 @@ function AnalyticsPanel({ citizens }: { citizens: Citizen[] }) {
                     color: "var(--charcoal)",
                   }}
                 />
-                <Bar dataKey="calls" radius={[8, 8, 0, 0]} fill="var(--charcoal)" />
+                <Bar dataKey={isUrban ? "calls" : "uptime"} radius={[8, 8, 0, 0]} fill="var(--charcoal)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]">
-          <h3 className="font-serif text-lg text-charcoal mb-1">Status Distribution</h3>
-          <p className="text-xs text-muted-foreground mb-4">Trapped vs. Routed Safe</p>
+          <h3 className="font-serif text-lg text-charcoal mb-1">
+            {isUrban ? "Status Distribution" : "Asset Status"}
+          </h3>
+          <p className="text-xs text-muted-foreground mb-4">
+            {isUrban ? "Trapped vs. Routed Safe" : "Critical vs. Stabilizing"}
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -1139,17 +1181,21 @@ function AnalyticsPanel({ citizens }: { citizens: Citizen[] }) {
           <div className="flex justify-center gap-6 mt-2">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-peach-deep" />
-              <span className="text-xs text-muted-foreground">Trapped {trapped}</span>
+              <span className="text-xs text-muted-foreground">
+                {isUrban ? `Trapped ${trapped}` : `Critical ${ruralCritical}`}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-sage-deep" />
-              <span className="text-xs text-muted-foreground">Safe {safe}</span>
+              <span className="text-xs text-muted-foreground">
+                {isUrban ? `Safe ${safe}` : `Stabilizing ${ruralStable}`}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className={`grid gap-4 ${isUrban ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3"}`}>
         {stats.map((s) => (
           <div
             key={s.label}
