@@ -24,7 +24,6 @@ export const Route = createFileRoute("/")({
 });
 
 type Urgency = "trapped" | "safe";
-type View = "spatial" | "analytics";
 interface TranscriptLine {
   t: string;
   speaker: "AI" | "Caller";
@@ -152,7 +151,6 @@ function Dashboard() {
   const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
-  const [view, setView] = useState<View>("spatial");
   const [territory, setTerritory] = useState<Territory>("urban");
   const [role, setRole] = useState<UserRole>("ndma");
   const now = useClock();
@@ -227,7 +225,6 @@ function Dashboard() {
 
           <div className="hidden md:flex flex-1 justify-center items-center gap-3">
             <TerritoryToggle value={territory} onChange={setTerritory} />
-            <ViewToggle view={view} onChange={setView} />
           </div>
 
 
@@ -243,8 +240,8 @@ function Dashboard() {
 
       {/* Main */}
       <main className="mx-auto max-w-[1600px] px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 items-start">
-          <div className="lg:col-span-7 min-w-0">
+        <div className="grid grid-cols-10 gap-6 items-start">
+          <div className="col-span-7 min-w-0">
             {territory === "rural" ? (
               <RuralDashboard />
             ) : (
@@ -297,11 +294,10 @@ function Dashboard() {
                     ))}
                   </div>
                 </div>
-                {view === "analytics" && null}
               </>
             )}
           </div>
-          <aside className="lg:col-span-3 min-w-0 lg:sticky lg:top-24">
+          <aside className="col-span-3 min-w-0 sticky top-24">
             <div className="mb-4">
               <h2 className="font-serif text-2xl text-charcoal">System Analytics</h2>
               <p className="text-sm text-muted-foreground mt-1">
