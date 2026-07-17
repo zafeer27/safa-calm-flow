@@ -752,33 +752,6 @@ function Clock({ now }: { now: Date }) {
   );
 }
 
-function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => void }) {
-  return (
-    <div className="inline-flex items-center rounded-full bg-muted border border-border p-1">
-      <button
-        onClick={() => onChange("spatial")}
-        className={`px-5 py-2 rounded-full text-xs font-medium tracking-wide transition-all ${
-          view === "spatial"
-            ? "bg-card text-charcoal shadow-sm border border-border/60"
-            : "text-muted-foreground hover:text-charcoal"
-        }`}
-      >
-        Spatial Map
-      </button>
-      <button
-        onClick={() => onChange("analytics")}
-        className={`px-5 py-2 rounded-full text-xs font-medium tracking-wide transition-all ${
-          view === "analytics"
-            ? "bg-card text-charcoal shadow-sm border border-border/60"
-            : "text-muted-foreground hover:text-charcoal"
-        }`}
-      >
-        System Analytics
-      </button>
-    </div>
-  );
-}
-
 function LegendDot({ color, label }: { color: "peach" | "sage"; label: string }) {
   return (
     <div className="flex items-center gap-2">
