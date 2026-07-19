@@ -1067,13 +1067,6 @@ function AnalyticsPanel({
 
   return (
     <div className="fade-up space-y-6">
-      <div className="mb-4">
-        <h2 className="font-serif text-2xl text-charcoal">System Analytics</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {isUrban ? "Operational overview · Last 24 hours" : "Field telemetry overview · Rural belt"}
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_4px_20px_-12px_rgba(80,60,40,0.1)]">
           <h3 className="font-serif text-lg text-charcoal mb-1">
