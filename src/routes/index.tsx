@@ -609,21 +609,21 @@ function RuralMapPin({
       <div className="relative flex items-center justify-center">
         {isCritical && (
           <>
-            <span className="absolute h-10 w-10 rounded-full bg-peach-deep/40 radar-ring" />
+            <span className="pointer-events-none absolute h-10 w-10 rounded-full bg-peach-deep/40 radar-ring" />
             <span
-              className="absolute h-10 w-10 rounded-full bg-peach-deep/30 radar-ring"
+              className="pointer-events-none absolute h-10 w-10 rounded-full bg-peach-deep/30 radar-ring"
               style={{ animationDelay: "1.2s" }}
             />
           </>
         )}
         <span
-          className={`relative h-5 w-5 rounded-full border-2 border-background shadow-md transition-transform group-hover:scale-125 ${
+          className={`relative h-5 w-5 rounded-full border-2 border-background shadow-md transition-colors ${
             isCritical ? "bg-peach-deep" : "bg-sage-deep"
-          } ${focused ? "scale-125 ring-4 ring-charcoal/10" : ""}`}
+          } ${focused ? "ring-4 ring-charcoal/10" : ""}`}
         />
       </div>
       <div
-        className={`absolute left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap px-2.5 py-1 rounded-full bg-card border border-border text-[0.65rem] text-charcoal shadow-sm transition-opacity ${
+        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap px-2.5 py-1 rounded-full bg-card border border-border text-[0.65rem] text-charcoal shadow-sm transition-opacity ${
           focused ? "opacity-100" : "opacity-0 group-hover:opacity-100"
         }`}
       >
