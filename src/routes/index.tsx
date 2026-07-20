@@ -932,7 +932,7 @@ function CareCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
-      className={`fade-up cursor-pointer rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-0.5 ${
+      className={`fade-up cursor-pointer rounded-3xl border p-6 transition-colors duration-300 hover:border-charcoal/20 ${
         isActive
           ? "bg-peach border-peach-deep/20"
           : "bg-sage border-sage-deep/15"
