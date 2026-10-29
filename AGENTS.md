@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> Type route boundary components (error, not-found) with the router's own
+> exported props types such as `ErrorComponentProps` rather than hand-written
+> prop shapes — the router widens those props across minor releases, so inline
+> types break typecheck on the next framework bump.
+<!-- LOVABLE:END -->
