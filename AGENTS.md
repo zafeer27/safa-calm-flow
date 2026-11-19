@@ -16,3 +16,5 @@
 > prop shapes — the router widens those props across minor releases, so inline
 > types break typecheck on the next framework bump.
 <!-- LOVABLE:END -->
+
+- Keep external incident feeds isolated in a dedicated browser client that exposes only reads and insert subscriptions, so Lovable Cloud auth and writes stay separate.

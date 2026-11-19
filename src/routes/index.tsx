@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -15,11 +15,26 @@ import {
 import { Toaster, toast } from "sonner";
 import { TerritoryToggle, type Territory } from "@/components/territory-toggle";
 import { ProfileDropdown, type UserRole } from "@/components/profile-dropdown";
+import {
+  fetchExternalIncidents,
+  subscribeToExternalIncidentInserts,
+  type ExternalIncident,
+} from "@/lib/externalSupabase";
 
 
 
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Safa Emergency Triage Dashboard" },
+      { name: "description", content: "Monitor mapped emergency incidents, live triage calls, and evacuation operations with Safa." },
+      { property: "og:title", content: "Safa Emergency Triage Dashboard" },
+      { property: "og:description", content: "Live incident mapping and emergency triage operations with Safa." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Dashboard,
 });
 
@@ -149,11 +164,60 @@ function useClock() {
 
 function Dashboard() {
   const [citizens, setCitizens] = useState<Citizen[]>(INITIAL);
+  const [externalIncidents, setExternalIncidents] = useState<ExternalIncident[]>([]);
+  const [externalIncidentsError, setExternalIncidentsError] = useState<string | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState("Connecting");
+  const [selectedExternalIncidentId, setSelectedExternalIncidentId] = useState<string | null>(null);
+  const liveIncidentIds = useRef(new Set<string>());
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [territory, setTerritory] = useState<Territory>("urban");
   const [role, setRole] = useState<UserRole>("ndma");
   const now = useClock();
+
+  useEffect(() => {
+    let active = true;
+    const channel = subscribeToExternalIncidentInserts(
+      (incident) => {
+        if (!active) return;
+        liveIncidentIds.current.add(incident.id);
+        setExternalIncidents((previous) => [
+          incident,
+          ...previous.filter((item) => item.id !== incident.id),
+        ]);
+      },
+      (status) => {
+        if (active) setRealtimeStatus(status);
+      },
+    );
+
+    void fetchExternalIncidents()
+      .then((incidents) => {
+        if (!active) return;
+        setExternalIncidents((previous) => {
+          const liveArrivals = previous.filter((incident) =>
+            liveIncidentIds.current.has(incident.id),
+          );
+          const merged = new Map<string, ExternalIncident>();
+          for (const incident of [...liveArrivals, ...incidents]) {
+            if (!merged.has(incident.id)) merged.set(incident.id, incident);
+          }
+          return [...merged.values()];
+        });
+        setExternalIncidentsError(null);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setExternalIncidentsError(
+          error instanceof Error ? error.message : "Incident data could not be loaded.",
+        );
+      });
+
+    return () => {
+      active = false;
+      void channel.unsubscribe();
+    };
+  }, []);
 
 
 
@@ -260,11 +324,20 @@ function Dashboard() {
                 </div>
                 <MapPanel
                   citizens={citizens}
+                  externalIncidents={externalIncidents}
                   focusedId={focusedId}
+                  selectedExternalIncidentId={selectedExternalIncidentId}
                   onSelect={(id) => setFocusedId(id)}
+                  onSelectIncident={setSelectedExternalIncidentId}
                 />
                 <div className="mt-8">
                   <KPICards />
+                  <ExternalIncidentFeed
+                    incidents={externalIncidents}
+                    error={externalIncidentsError}
+                    realtimeStatus={realtimeStatus}
+                    onSelect={setSelectedExternalIncidentId}
+                  />
                   <div className="mb-4 flex items-baseline justify-between">
                     <div>
                       <h2 className="font-serif text-2xl text-charcoal">Live AI Triage Stream</h2>
@@ -767,13 +840,40 @@ function LegendDot({ color, label }: { color: "peach" | "sage"; label: string })
 
 function MapPanel({
   citizens,
+  externalIncidents,
   focusedId,
+  selectedExternalIncidentId,
   onSelect,
+  onSelectIncident,
 }: {
   citizens: Citizen[];
+  externalIncidents: ExternalIncident[];
   focusedId: string | null;
+  selectedExternalIncidentId: string | null;
   onSelect: (id: string) => void;
+  onSelectIncident: (id: string | null) => void;
 }) {
+  const positionedIncidents = useMemo(() => {
+    if (externalIncidents.length === 0) return [];
+    const latitudes = externalIncidents.map((incident) => incident.lat);
+    const longitudes = externalIncidents.map((incident) => incident.lon);
+    const minLat = Math.min(...latitudes);
+    const maxLat = Math.max(...latitudes);
+    const minLon = Math.min(...longitudes);
+    const maxLon = Math.max(...longitudes);
+    const latRange = maxLat - minLat;
+    const lonRange = maxLon - minLon;
+
+    return externalIncidents.map((incident) => ({
+      incident,
+      x: lonRange === 0 ? 50 : 8 + ((incident.lon - minLon) / lonRange) * 84,
+      y: latRange === 0 ? 50 : 8 + ((maxLat - incident.lat) / latRange) * 84,
+    }));
+  }, [externalIncidents]);
+  const selectedIncident = externalIncidents.find(
+    (incident) => incident.id === selectedExternalIncidentId,
+  );
+
   return (
     <div className="relative rounded-3xl border border-border bg-card overflow-hidden shadow-[0_20px_60px_-30px_rgba(80,60,40,0.15)]">
       <svg
@@ -857,13 +957,142 @@ function MapPanel({
             onClick={() => onSelect(c.id)}
           />
         ))}
+        {positionedIncidents.map(({ incident, x, y }) => (
+          <button
+            key={`external-${incident.id}`}
+            type="button"
+            onClick={() => onSelectIncident(incident.id)}
+            className="absolute -translate-x-1/2 -translate-y-1/2 group focus:outline-none"
+            style={{ left: `${x}%`, top: `${y}%` }}
+            aria-label={`Show incident at ${incident.address ?? incident.location ?? "unknown location"}`}
+            aria-pressed={incident.id === selectedExternalIncidentId}
+            title={incident.address ?? incident.location ?? "Emergency incident"}
+          >
+            <span className="pointer-events-none absolute h-10 w-10 rounded-full bg-peach-deep/35 radar-ring" />
+            <span className="pointer-events-none relative block h-5 w-5 rounded-full border-2 border-background bg-peach-deep shadow-md ring-2 ring-background/80" />
+          </button>
+        ))}
       </div>
+
+      {selectedIncident && (
+        <section
+          className="absolute right-4 top-4 z-20 w-[min(23rem,calc(100%-2rem))] rounded-2xl border border-border bg-card/95 p-4 shadow-md backdrop-blur-sm"
+          aria-label="Incident details"
+          aria-live="polite"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="font-serif text-lg leading-tight text-charcoal">
+                {selectedIncident.address ?? selectedIncident.location ?? "Emergency incident"}
+              </h3>
+              <p className="mt-1 break-all text-xs text-muted-foreground">
+                {selectedIncident.phone_number ?? "Phone number unavailable"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelectIncident(null)}
+              className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted"
+              aria-label="Close incident details"
+            >
+              Close
+            </button>
+          </div>
+          <p className="mt-3 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-charcoal/85">
+            {selectedIncident.transcript ?? "Transcript unavailable"}
+          </p>
+          <p className="mt-3 text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
+            {selectedIncident.lat.toFixed(5)}, {selectedIncident.lon.toFixed(5)}
+          </p>
+        </section>
+      )}
 
       {/* Corner watermark */}
       <div className="absolute bottom-4 left-5 text-[0.62rem] uppercase tracking-[0.2em] text-muted-foreground/70">
         Safa Mesh · Karachi Grid v4.2
       </div>
     </div>
+  );
+}
+
+function ExternalIncidentFeed({
+  incidents,
+  error,
+  realtimeStatus,
+  onSelect,
+}: {
+  incidents: ExternalIncident[];
+  error: string | null;
+  realtimeStatus: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <section className="mb-8" aria-label="Incoming incidents">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="font-serif text-2xl text-charcoal">Incoming Incidents</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {incidents.length} mapped emergency{incidents.length === 1 ? "" : "ies"}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              realtimeStatus === "SUBSCRIBED" ? "bg-sage-deep" : "bg-peach-deep"
+            }`}
+          />
+          {realtimeStatus === "SUBSCRIBED" ? "Live updates connected" : realtimeStatus}
+        </div>
+      </div>
+
+      {error ? (
+        <div className="rounded-2xl border border-peach-deep/20 bg-peach p-4 text-sm text-peach-foreground" role="status">
+          Incident feed unavailable: {error}
+        </div>
+      ) : incidents.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card px-5 py-6 text-sm text-muted-foreground" role="status">
+          No mapped incidents yet.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {incidents.map((incident) => (
+            <article
+              key={incident.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelect(incident.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(incident.id);
+                }
+              }}
+              className="cursor-pointer rounded-2xl border border-peach-deep/20 bg-peach p-4 text-left transition-colors hover:border-charcoal/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal/20"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="min-w-0 font-serif text-lg leading-tight text-charcoal">
+                  {incident.address ?? incident.location ?? "Emergency incident"}
+                </h3>
+                <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.16em] text-peach-foreground">
+                  Live incident
+                </span>
+              </div>
+              <p className="mt-1 break-all text-xs text-charcoal/70">
+                {incident.phone_number ?? "Phone number unavailable"}
+              </p>
+              <p className="mt-3 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-charcoal/85">
+                {incident.transcript ?? "Transcript unavailable"}
+              </p>
+              <p className="mt-3 text-[0.65rem] uppercase tracking-[0.14em] text-charcoal/55">
+                {incident.created_at
+                  ? new Date(incident.created_at).toLocaleString()
+                  : "Arrival time unavailable"}
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
