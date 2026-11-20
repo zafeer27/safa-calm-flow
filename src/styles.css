@@ -86,3 +86,64 @@
 @utility fade-up {
   animation: fade-up 0.35s ease-out both;
 }
+
+.safa-map-marker {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid var(--background);
+  border-radius: 9999px;
+  background: var(--peach-deep);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--background) 70%, transparent);
+  cursor: pointer;
+}
+
+.safa-map-marker::before {
+  position: absolute;
+  z-index: -1;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--peach-deep) 45%, transparent);
+  animation: radar-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  content: "";
+  pointer-events: none;
+}
+
+.safa-map-marker--selected {
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--peach-deep) 35%, transparent);
+}
+
+.mapboxgl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--background) 25%, transparent) !important;
+  border-radius: 0.75rem !important;
+  background: color-mix(in oklch, var(--charcoal) 82%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.mapboxgl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+  filter: invert(1);
+}
+
+.mapboxgl-ctrl-attrib {
+  max-width: min(75vw, 380px);
+  border-radius: 0.5rem 0 0 0;
+  background: color-mix(in oklch, var(--charcoal) 82%, transparent) !important;
+  color: var(--background) !important;
+}
+
+.mapboxgl-ctrl-attrib a {
+  color: var(--background) !important;
+}
+
+@media (max-width: 640px) {
+  .mapboxgl-ctrl-attrib {
+    max-width: calc(100vw - 2rem);
+    font-size: 9px;
+  }
+}

@@ -13,14 +13,19 @@ import {
   YAxis,
 } from "recharts";
 import { Toaster, toast } from "sonner";
+import "mapbox-gl/dist/mapbox-gl.css";
+import type { Map as MapboxMap, Marker as MapboxMarker } from "mapbox-gl";
 import { TerritoryToggle, type Territory } from "@/components/territory-toggle";
 import { ProfileDropdown, type UserRole } from "@/components/profile-dropdown";
 import {
   fetchExternalIncidents,
+  hasIncidentCoordinates,
   subscribeToExternalIncidentInserts,
   type ExternalIncident,
 } from "@/lib/externalSupabase";
 
+const MAPBOX_PUBLIC_TOKEN =
+  "pk.eyJ1IjoiemFmZWVyLWFobWVkIiwiYSI6ImNtd2JldHM4NTBtcHIzMHF3aHRhajk2b3EifQ._NAaYe-HGoQmTYmB1MHQJw";
 
 
 
@@ -168,6 +173,7 @@ function Dashboard() {
   const [externalIncidentsError, setExternalIncidentsError] = useState<string | null>(null);
   const [realtimeStatus, setRealtimeStatus] = useState("Connecting");
   const [selectedExternalIncidentId, setSelectedExternalIncidentId] = useState<string | null>(null);
+  const [latestLiveIncidentId, setLatestLiveIncidentId] = useState<string | null>(null);
   const liveIncidentIds = useRef(new Set<string>());
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
@@ -181,6 +187,7 @@ function Dashboard() {
       (incident) => {
         if (!active) return;
         liveIncidentIds.current.add(incident.id);
+        setLatestLiveIncidentId(incident.id);
         setExternalIncidents((previous) => [
           incident,
           ...previous.filter((item) => item.id !== incident.id),
@@ -323,12 +330,10 @@ function Dashboard() {
                   </div>
                 </div>
                 <MapPanel
-                  citizens={citizens}
                   externalIncidents={externalIncidents}
-                  focusedId={focusedId}
                   selectedExternalIncidentId={selectedExternalIncidentId}
-                  onSelect={(id) => setFocusedId(id)}
                   onSelectIncident={setSelectedExternalIncidentId}
+                  latestLiveIncidentId={latestLiveIncidentId}
                 />
                 <div className="mt-8">
                   <KPICards />
@@ -839,140 +844,139 @@ function LegendDot({ color, label }: { color: "peach" | "sage"; label: string })
 }
 
 function MapPanel({
-  citizens,
   externalIncidents,
-  focusedId,
   selectedExternalIncidentId,
-  onSelect,
   onSelectIncident,
+  latestLiveIncidentId,
 }: {
-  citizens: Citizen[];
   externalIncidents: ExternalIncident[];
-  focusedId: string | null;
   selectedExternalIncidentId: string | null;
-  onSelect: (id: string) => void;
   onSelectIncident: (id: string | null) => void;
+  latestLiveIncidentId: string | null;
 }) {
-  const positionedIncidents = useMemo(() => {
-    if (externalIncidents.length === 0) return [];
-    const latitudes = externalIncidents.map((incident) => incident.lat);
-    const longitudes = externalIncidents.map((incident) => incident.lon);
-    const minLat = Math.min(...latitudes);
-    const maxLat = Math.max(...latitudes);
-    const minLon = Math.min(...longitudes);
-    const maxLon = Math.max(...longitudes);
-    const latRange = maxLat - minLat;
-    const lonRange = maxLon - minLon;
-
-    return externalIncidents.map((incident) => ({
-      incident,
-      x: lonRange === 0 ? 50 : 8 + ((incident.lon - minLon) / lonRange) * 84,
-      y: latRange === 0 ? 50 : 8 + ((maxLat - incident.lat) / latRange) * 84,
-    }));
-  }, [externalIncidents]);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
+  const mapboxRef = useRef<typeof import("mapbox-gl").default | null>(null);
+  const markersRef = useRef(new Map<string, MapboxMarker>());
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
   const selectedIncident = externalIncidents.find(
     (incident) => incident.id === selectedExternalIncidentId,
   );
 
+  useEffect(() => {
+    let disposed = false;
+    let loaded = false;
+    void import("mapbox-gl")
+      .then(({ default: mapboxgl }) => {
+        if (disposed || !mapContainerRef.current) return;
+        mapboxRef.current = mapboxgl;
+        mapboxgl.accessToken = MAPBOX_PUBLIC_TOKEN;
+        const map = new mapboxgl.Map({
+          container: mapContainerRef.current,
+          style: "mapbox://styles/mapbox/dark-v11",
+          center: [67.0011, 24.8607],
+          zoom: 9.5,
+          attributionControl: true,
+          cooperativeGestures: true,
+        });
+        mapRef.current = map;
+        map.addControl(new mapboxgl.NavigationControl({ showCompass: true }), "top-right");
+        map.on("load", () => {
+          if (disposed) return;
+          loaded = true;
+          map.getCanvas().setAttribute("aria-label", "Interactive emergency incident map");
+          setMapReady(true);
+        });
+        map.on("error", () => {
+          if (!disposed && !loaded) setMapError(true);
+        });
+      })
+      .catch(() => {
+        if (!disposed) setMapError(true);
+      });
+
+    return () => {
+      disposed = true;
+      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current.clear();
+      mapRef.current?.remove();
+      mapRef.current = null;
+      mapboxRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const mapboxgl = mapboxRef.current;
+    if (!mapReady || !map || !mapboxgl) return;
+
+    const mappableIncidents = externalIncidents.filter(hasIncidentCoordinates);
+    const incidentIds = new Set(mappableIncidents.map((incident) => incident.id));
+    for (const [id, marker] of markersRef.current) {
+      if (!incidentIds.has(id)) {
+        marker.remove();
+        markersRef.current.delete(id);
+      }
+    }
+
+    for (const incident of mappableIncidents) {
+      let marker = markersRef.current.get(incident.id);
+      if (!marker) {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "safa-map-marker";
+        element.setAttribute(
+          "aria-label",
+          `Show incident at ${incident.address ?? incident.location ?? "unknown location"}`,
+        );
+        element.title = incident.address ?? incident.location ?? "Emergency incident";
+        element.addEventListener("click", () => onSelectIncident(incident.id));
+        marker = new mapboxgl.Marker({
+          element,
+          anchor: "center",
+        })
+          .setLngLat([incident.lon, incident.lat])
+          .addTo(map);
+        markersRef.current.set(incident.id, marker);
+      }
+      marker.getElement().classList.toggle(
+        "safa-map-marker--selected",
+        incident.id === selectedExternalIncidentId,
+      );
+    }
+  }, [externalIncidents, mapReady, onSelectIncident, selectedExternalIncidentId]);
+
+  useEffect(() => {
+    if (!mapReady || !latestLiveIncidentId) return;
+    const incident = externalIncidents.find((item) => item.id === latestLiveIncidentId);
+    if (!incident) return;
+    if (hasIncidentCoordinates(incident)) {
+      const map = mapRef.current;
+      map?.flyTo({
+        center: [incident.lon, incident.lat],
+        zoom: Math.max(map.getZoom(), 11),
+        duration: 1400,
+        essential: true,
+      });
+    }
+    onSelectIncident(incident.id);
+  }, [externalIncidents, latestLiveIncidentId, mapReady, onSelectIncident]);
+
   return (
     <div className="relative rounded-3xl border border-border bg-card overflow-hidden shadow-[0_20px_60px_-30px_rgba(80,60,40,0.15)]">
-      <svg
-        viewBox="0 0 100 70"
-        className="w-full h-[560px] block"
-        preserveAspectRatio="xMidYMid slice"
-      >
-        {/* Base wash */}
-        <defs>
-          <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="oklch(0.97 0.012 85)" />
-            <stop offset="100%" stopColor="oklch(0.94 0.015 80)" />
-          </linearGradient>
-          <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="oklch(0.92 0.02 220)" />
-            <stop offset="100%" stopColor="oklch(0.88 0.03 220)" />
-          </linearGradient>
-          <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
-            <path
-              d="M 4 0 L 0 0 0 4"
-              fill="none"
-              stroke="oklch(0.88 0.012 80)"
-              strokeWidth="0.08"
-            />
-          </pattern>
-        </defs>
+      <div
+        ref={mapContainerRef}
+        className="h-[560px] w-full"
+        role="region"
+        aria-label="Interactive emergency incident map"
+      />
 
-        <rect width="100" height="70" fill="url(#landGrad)" />
-        <rect width="100" height="70" fill="url(#grid)" />
-
-        {/* Water bodies */}
-        <path
-          d="M 0 55 Q 15 50 30 54 T 60 58 T 100 62 L 100 70 L 0 70 Z"
-          fill="url(#waterGrad)"
-          opacity="0.85"
-        />
-        <path
-          d="M 82 0 Q 88 8 85 18 Q 90 25 88 34 L 100 34 L 100 0 Z"
-          fill="url(#waterGrad)"
-          opacity="0.7"
-        />
-
-        {/* Urban sectors — soft parcels */}
-        {[
-          { x: 8, y: 10, w: 24, h: 18 },
-          { x: 36, y: 8, w: 20, h: 14 },
-          { x: 60, y: 12, w: 18, h: 20 },
-          { x: 10, y: 32, w: 30, h: 18 },
-          { x: 44, y: 30, w: 26, h: 20 },
-          { x: 74, y: 40, w: 14, h: 12 },
-        ].map((s, i) => (
-          <rect
-            key={i}
-            x={s.x}
-            y={s.y}
-            width={s.w}
-            height={s.h}
-            rx="1.2"
-            fill="oklch(0.99 0.008 85)"
-            stroke="oklch(0.86 0.014 80)"
-            strokeWidth="0.12"
-          />
-        ))}
-
-        {/* Roads */}
-        <g stroke="oklch(0.84 0.012 80)" strokeWidth="0.35" fill="none" strokeLinecap="round">
-          <path d="M 0 28 L 100 32" />
-          <path d="M 40 0 L 44 55" />
-          <path d="M 8 8 L 92 8" opacity="0.5" />
-          <path d="M 72 0 L 76 52" opacity="0.6" />
-        </g>
-      </svg>
-
-      {/* Pins overlaid */}
-      <div className="absolute inset-0">
-        {citizens.map((c) => (
-          <MapPin
-            key={c.id}
-            citizen={c}
-            focused={c.id === focusedId}
-            onClick={() => onSelect(c.id)}
-          />
-        ))}
-        {positionedIncidents.map(({ incident, x, y }) => (
-          <button
-            key={`external-${incident.id}`}
-            type="button"
-            onClick={() => onSelectIncident(incident.id)}
-            className="absolute -translate-x-1/2 -translate-y-1/2 group focus:outline-none"
-            style={{ left: `${x}%`, top: `${y}%` }}
-            aria-label={`Show incident at ${incident.address ?? incident.location ?? "unknown location"}`}
-            aria-pressed={incident.id === selectedExternalIncidentId}
-            title={incident.address ?? incident.location ?? "Emergency incident"}
-          >
-            <span className="pointer-events-none absolute h-10 w-10 rounded-full bg-peach-deep/35 radar-ring" />
-            <span className="pointer-events-none relative block h-5 w-5 rounded-full border-2 border-background bg-peach-deep shadow-md ring-2 ring-background/80" />
-          </button>
-        ))}
-      </div>
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-card/90 p-6 text-center text-sm text-muted-foreground" role="status">
+          The interactive map is unavailable right now. The incident feed remains available below.
+        </div>
+      )}
 
       {selectedIncident && (
         <section
@@ -1002,7 +1006,9 @@ function MapPanel({
             {selectedIncident.transcript ?? "Transcript unavailable"}
           </p>
           <p className="mt-3 text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
-            {selectedIncident.lat.toFixed(5)}, {selectedIncident.lon.toFixed(5)}
+            {hasIncidentCoordinates(selectedIncident)
+              ? `${selectedIncident.lat.toFixed(5)}, ${selectedIncident.lon.toFixed(5)}`
+              : "Coordinates unavailable"}
           </p>
         </section>
       )}
@@ -1032,7 +1038,7 @@ function ExternalIncidentFeed({
         <div>
           <h2 className="font-serif text-2xl text-charcoal">Incoming Incidents</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {incidents.length} mapped emergency{incidents.length === 1 ? "" : "ies"}
+            {incidents.length} incidents · {incidents.filter(hasIncidentCoordinates).length} mapped
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
