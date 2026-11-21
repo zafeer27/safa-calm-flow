@@ -159,8 +159,9 @@ const INITIAL: Citizen[] = [
 ];
 
 function useClock() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
@@ -816,13 +817,13 @@ function LiveRoutingBadge() {
   );
 }
 
-function Clock({ now }: { now: Date }) {
-  const time = now.toLocaleTimeString("en-US", {
+function Clock({ now }: { now: Date | null }) {
+  const time = now?.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
-  });
+  }) ?? "--:--:--";
   return (
     <div className="px-4 py-2 rounded-full bg-charcoal text-background">
       <span className="font-serif text-lg tabular-nums tracking-wide">{time}</span>
