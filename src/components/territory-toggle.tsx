@@ -8,6 +8,7 @@ interface TerritoryToggleProps {
 }
 
 const OPTIONS: { value: Territory; label: string }[] = [
+  { value: "all", label: "All Zones" },
   { value: "urban", label: "Urban Grid" },
   { value: "rural", label: "Rural Agriculture" },
 ];

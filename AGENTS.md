@@ -17,4 +17,4 @@
 > types break typecheck on the next framework bump.
 <!-- LOVABLE:END -->
 
-- Keep external incident feeds isolated in a dedicated browser client that exposes only reads and insert subscriptions, so Lovable Cloud auth and writes stay separate.
+- Keep external incident feeds isolated in a dedicated browser client exposing only paged reads and INSERT/UPDATE subscriptions, so Lovable Cloud auth and writes stay separate.

@@ -27,6 +27,12 @@
   --color-peach-foreground: var(--peach-foreground);
   --color-peach-deep: var(--peach-deep);
   --color-charcoal: var(--charcoal);
+  --color-incident-critical: var(--incident-critical);
+  --color-incident-urgent: var(--incident-urgent);
+  --color-incident-moderate: var(--incident-moderate);
+  --color-incident-critical-soft: var(--incident-critical-soft);
+  --color-incident-urgent-soft: var(--incident-urgent-soft);
+  --color-incident-moderate-soft: var(--incident-moderate-soft);
   --font-serif: "Cormorant Garamond", serif;
   --font-sans: "Inter", sans-serif;
 }
@@ -51,6 +57,13 @@
   --peach: oklch(0.94 0.035 35);
   --peach-foreground: oklch(0.5 0.12 35);
   --peach-deep: oklch(0.65 0.15 35);
+
+  --incident-critical: oklch(0.58 0.19 25);
+  --incident-urgent: oklch(0.72 0.15 72);
+  --incident-moderate: oklch(0.58 0.12 245);
+  --incident-critical-soft: color-mix(in oklch, var(--incident-critical) 10%, var(--background));
+  --incident-urgent-soft: color-mix(in oklch, var(--incident-urgent) 14%, var(--background));
+  --incident-moderate-soft: color-mix(in oklch, var(--incident-moderate) 8%, var(--background));
 }
 
 @layer base {
@@ -88,6 +101,7 @@
 }
 
 .safa-map-marker {
+  --marker-color: var(--incident-critical);
   position: relative;
   display: grid;
   width: 20px;
@@ -95,7 +109,7 @@
   place-items: center;
   border: 2px solid var(--background);
   border-radius: 9999px;
-  background: var(--peach-deep);
+  background: var(--marker-color);
   box-shadow: 0 0 0 2px color-mix(in oklch, var(--background) 70%, transparent);
   cursor: pointer;
 }
@@ -106,14 +120,70 @@
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  background: color-mix(in oklch, var(--peach-deep) 45%, transparent);
+  background: color-mix(in oklch, var(--marker-color) 45%, transparent);
   animation: radar-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   content: "";
   pointer-events: none;
 }
 
 .safa-map-marker--selected {
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--peach-deep) 35%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--marker-color) 35%, transparent);
+}
+
+.safa-map-marker--p1 { --marker-color: var(--incident-critical); }
+.safa-map-marker--p2 { --marker-color: var(--incident-urgent); }
+.safa-map-marker--p3 { --marker-color: var(--incident-moderate); }
+
+.safa-map-popup .mapboxgl-popup-content {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--charcoal);
+}
+
+.safa-map-popup .mapboxgl-popup-tip {
+  border-top-color: var(--card);
+  border-bottom-color: var(--card);
+}
+
+.safa-map-popup .mapboxgl-popup-close-button {
+  color: var(--charcoal);
+  font-size: 1.1rem;
+}
+
+.safa-incident-popup {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 250px;
+  overflow: auto;
+  padding-right: 0.25rem;
+  color: var(--charcoal);
+}
+
+.safa-incident-popup h3 {
+  padding-right: 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.safa-incident-popup__row {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.safa-incident-popup__label {
+  color: var(--muted-foreground);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.safa-incident-popup__value {
+  white-space: pre-wrap;
+  font-size: 0.74rem;
+  line-height: 1.4;
 }
 
 .mapboxgl-ctrl-group {
